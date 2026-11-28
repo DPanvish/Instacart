@@ -414,6 +414,13 @@ body {
 .pagination-btn {
   @apply size-9 rounded-xl text-sm font-semibold transition-all flex items-center justify-center;
 }
+
+/* ==========================================================================
+   FLASH DEALS BANNER (Tailwind Format)
+   ========================================================================== */
+.deals-hero-banner {
+  @apply relative overflow-hidden bg-gradient-to-br from-[#c2410c] via-[#f97316] to-[#ea580c] text-white py-12 sm:py-16 border-b border-orange-300/20 shadow-sm;
+}
 }
 
 /* ==========================================================================
