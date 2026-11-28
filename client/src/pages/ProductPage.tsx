@@ -1,38 +1,55 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Product } from "../types";
 import { dummyProducts } from "../assets/assets";
 import Loading from "../components/Loading";
-import { ArrowLeftIcon, ArrowRightIcon, HomeIcon, LeafIcon, MinusIcon, PlusIcon, ShoppingCartIcon, StarIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  HomeIcon,
+  LeafIcon,
+  MinusIcon,
+  PlusIcon,
+  ShoppingCartIcon,
+  StarIcon,
+} from "lucide-react";
 import DummyReviewsSection from "../assets/DummyReviewsSection";
 import ProductCard from "../components/ProductCard";
 
 const ProductPage = () => {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
-  const {id} = useParams();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const {items, addToCart, updateQuantity, removeFromCart} = useCart();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [localQuantity, setLocalQuantity] = useState(1);
+  const { items, addToCart, updateQuantity, removeFromCart } = useCart();
+  const [loading] = useState(false);
+  const [quantityState, setQuantityState] = useState<{
+    id: string | undefined;
+    qty: number;
+  }>({ id, qty: 1 });
+
+  const localQuantity = quantityState.id === id ? quantityState.qty : 1;
+  const setLocalQuantity = (qty: number) => setQuantityState({ id, qty });
+
+  const product: Product | null = useMemo(
+    () => dummyProducts.find((p) => p._id === id) ?? null,
+    [id]
+  );
+  const relatedProducts: Product[] = useMemo(
+    () => dummyProducts.filter((p) => p._id !== id),
+    [id]
+  );
 
   useEffect(() => {
-    setLoading(true);
-    setLocalQuantity(1);
     window.scrollTo(0, 0);
-    const product = dummyProducts.find((p) => p._id === id);
-    setProduct(product!);
-    setRelatedProducts(dummyProducts.filter((p) => p._id !== id));
-    setLoading(false);
-  }, [id, navigate])
+  }, [id]);
 
-  if(loading){
-    return <Loading />
+  if (loading) {
+    return <Loading />;
   }
 
-  if(!product){
+  if (!product) {
     return null;
   }
 
@@ -42,143 +59,237 @@ const ProductPage = () => {
   const categoryLabel = product.category.replace(/-/g, " ");
 
   const handleMinus = () => {
-    if(inCart){
-      if(cartItem.quantity > 1){
+    if (inCart) {
+      if (cartItem.quantity > 1) {
         updateQuantity(product._id, cartItem.quantity - 1);
-      }else{
+      } else {
         removeFromCart(product._id);
       }
-    }else{
+    } else {
       setLocalQuantity(Math.max(1, localQuantity - 1));
     }
-  }
+  };
 
   const handlePlus = () => {
-    if(inCart){
+    if (inCart) {
       updateQuantity(product._id, cartItem.quantity + 1);
-    }else{
-      setLocalQuantity(localQuantity + 1)
+    } else {
+      setLocalQuantity(localQuantity + 1);
     }
-  }
+  };
 
   return (
-    <div className="min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg-px-8 py-6">
-        <nav className="flex items-center gap-2 text-sm text-app-text-light mb-6">
-          <Link to="/" className="hover:text-app-green transition-colors">
+    <div className="min-h-screen bg-[#fbf9f5]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {/* Breadcrumb */}
+        <nav className="breadcrumb-nav">
+          <Link to="/" className="breadcrumb-link" aria-label="Home">
             <HomeIcon className="size-4" />
           </Link>
-          <span>/</span>
-          <Link to="/products" className="hover:text-app-green transition-colors">
+          <span className="text-[#cbd5cf]">/</span>
+          <Link to="/products" className="breadcrumb-link">
             Products
           </Link>
-          <span>/</span>
-          <Link to={`/products?category=${product.category}`} className="hover:text-app-green transition-colors capitalize">
+          <span className="text-[#cbd5cf]">/</span>
+          <Link
+            to={`/products?category=${product.category}`}
+            className="breadcrumb-link capitalize"
+          >
             {categoryLabel}
           </Link>
-          <span>/</span>
-          <span className="text-app-green font-medium truncate max-w-[200px]">{product.name}</span>
+          <span className="text-[#cbd5cf]">/</span>
+          <span className="text-[#0f3822] font-semibold truncate max-w-[200px]">
+            {product.name}
+          </span>
         </nav>
 
-        <button onClick={() => navigate(-1)} className="mb-6 flex items-center gap-1.5 text-sm text-app-text-light hover:text-app-green transition-colors">
-          <ArrowLeftIcon className="size-4" /> Back
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="mb-6 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#6e7f75] hover:text-[#0f3822] transition-colors group"
+        >
+          <ArrowLeftIcon className="size-4 group-hover:-translate-x-0.5 transition-transform" />
+          <span>Back</span>
         </button>
 
-        <div className="bg-white/50 rounded-2xl overflow-hidden">
+        {/* Product Detail Showcase Card */}
+        <div className="product-detail-card animate-fade-in">
           <div className="grid md:grid-cols-2 gap-0">
-            <div className="relative flex-center p-8 md:p-12 min-h-[320px] md:min-h-[480px]">
-              <img src={product.image} alt={product.name} className="max-h-[360px] w-auto object-contain"/>
+            {/* Left Image Container */}
+            <div className="product-detail-image-box">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="max-h-[360px] w-auto object-contain drop-shadow-sm hover:scale-105 transition-transform duration-300"
+              />
 
-              <div className="absolute top-5 left-5 flex flex-wrap gap-1.5">
+              <div className="absolute top-5 left-5 flex flex-wrap gap-2">
                 {product.isOrganic && (
-                  <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-app-green text-white rounded-full">
-                    <LeafIcon className="w-3 h-3" />
+                  <span className="badge-fresh">
+                    <LeafIcon className="size-3.5" />
                     Organic
                   </span>
                 )}
 
                 {product.discount > 0 && (
-                  <span className="px-2.5 py-1 text-xs font-semibold bg-app-orange text-white rounded-full">{product.discount}% OFF</span>
+                  <span className="badge-discount !text-xs !px-2.5 !py-1">
+                    {product.discount}% OFF
+                  </span>
                 )}
               </div>
             </div>
-            
-            <div className="p-6 md:p-10 flex flex-col justify-center">
-              <span className="text-xs font-medium text-app-light tracking-wider mb-2 capitalize">{categoryLabel}</span>
-              <h1 className="text-2xl md:text-3xl font-semibold text-app-green mb-3">{product.name}</h1>
 
+            {/* Right Product Details */}
+            <div className="p-6 sm:p-8 lg:p-12 flex flex-col justify-center">
+              <span className="inline-block text-xs font-bold uppercase tracking-wider text-[#108942] bg-[#ebf7ee] border border-[#bbf0cd] px-2.5 py-1 rounded-full mb-3 capitalize w-fit">
+                {categoryLabel}
+              </span>
+
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0e1e15] tracking-tight leading-tight mb-3">
+                {product.name}
+              </h1>
+
+              {/* Star Rating */}
               {product.rating > 0 && (
                 <div className="flex items-center gap-2 mb-5">
                   <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <StarIcon key={star} className={`w-4 h-4 ${star <= Math.round(product.rating) ? "text-app-warning fill-app-warning" : "text-app-border"}`} />
+                      <StarIcon
+                        key={star}
+                        className={`size-4 ${
+                          star <= Math.round(product.rating)
+                            ? "text-amber-400 fill-amber-400"
+                            : "text-[#e8e3d8]"
+                        }`}
+                      />
                     ))}
                   </div>
-                  <span className="text-sm font-medium">{product.rating}</span>
-                  <span className="text-sm text-app-text-light">({product.reviewCount} reviews)</span>
+                  <span className="text-sm font-bold text-[#0e1e15]">
+                    {product.rating}
+                  </span>
+                  <span className="text-sm text-[#6e7f75]">
+                    ({product.reviewCount} reviews)
+                  </span>
                 </div>
               )}
 
-              <div className="flex items-baseline gap-3 mb-5">
-                <span className="text-3xl md:text-4xl font-semibold text-app-green">{currency}{product.price.toFixed(2)}</span>
+              {/* Price */}
+              <div className="flex items-baseline gap-3 mb-5 pb-5 border-b border-[#f0ece3]">
+                <span className="text-3xl sm:text-4xl font-extrabold text-[#0f3822] tracking-tight">
+                  {currency}{product.price.toFixed(2)}
+                </span>
+
+                <span className="text-sm font-medium text-[#6e7f75]">
+                  / {product.unit}
+                </span>
 
                 {product.originalPrice > product.price && (
-                  <span className="text-lg text-app-text-light line-through">{currency}{product.originalPrice.toFixed(2)}</span>
+                  <span className="text-lg text-[#9aaba1] line-through">
+                    {currency}{product.originalPrice.toFixed(2)}
+                  </span>
                 )}
               </div>
 
-              <p className="text-sm text-app-text-light leading-relaxed mb-6">{product.description}</p>
+              {/* Description */}
+              <p className="text-sm sm:text-base text-[#3c4c42] leading-relaxed mb-6">
+                {product.description}
+              </p>
 
+              {/* Stock Status */}
               <div className="mb-6">
                 {product.stock > 0 ? (
-                  <span className="text-am text-app-success font-medium">In Stock ({product.stock} available)</span>
+                  <span className="badge-fresh">
+                    <span className="size-2 rounded-full bg-emerald-500" />
+                    In Stock ({product.stock} available)
+                  </span>
                 ) : (
-                  <span className="text-sm text-app-error font-medium">Out of Stock</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3 py-1 rounded-full">
+                    Out of Stock
+                  </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="flex items-center border border-app-border rounded-xl overflow-hidden">
-                  <button onClick={handleMinus} className="p-3 hover:bg-app-cream transition-colors">
-                    <MinusIcon className="w-4 h-4" />
+              {/* Quantity Stepper & Add to Cart */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="inline-flex items-center justify-between sm:justify-start bg-[#fbf9f5] border border-[#e8e3d8] rounded-xl p-1.5">
+                  <button
+                    type="button"
+                    onClick={handleMinus}
+                    aria-label="Decrease quantity"
+                    className="size-9 rounded-lg bg-white border border-[#e8e3d8] hover:border-[#108942] hover:text-[#108942] flex-center text-[#0e1e15] transition-all active:scale-90"
+                  >
+                    <MinusIcon className="size-4" />
                   </button>
 
-                  <span className="px-5 text-sm font-semibold min-w-[40px] text-center">{displayQuantity}</span>
+                  <span className="px-5 text-sm font-bold min-w-[44px] text-center text-[#0e1e15]">
+                    {displayQuantity}
+                  </span>
 
-                  <button onClick={handlePlus} className="p-3 hover:bg-app-cream transition-colors">
-                    <PlusIcon className="w-4 h-4" />
+                  <button
+                    type="button"
+                    onClick={handlePlus}
+                    aria-label="Increase quantity"
+                    className="size-9 rounded-lg bg-white border border-[#e8e3d8] hover:border-[#108942] hover:text-[#108942] flex-center text-[#0e1e15] transition-all active:scale-90"
+                  >
+                    <PlusIcon className="size-4" />
                   </button>
                 </div>
 
-                <button 
-                  onClick={() => {if(!inCart) addToCart(product, localQuantity)}}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!inCart) addToCart(product, localQuantity);
+                  }}
                   disabled={product.stock === 0}
-                  className={`flex-1 py-3 font-semibold rounded-xl transition-colors flex-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] ${inCart ? "bg-app-cream text-app-green border border-app-green" : "bg-app-orange text-white hover:bg-app-orange-dark"}`}
+                  className={`flex-1 py-3.5 font-semibold rounded-xl transition-all flex-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] ${
+                    inCart ? "btn-secondary" : "btn-accent"
+                  }`}
                 >
-                  <ShoppingCartIcon className="w-4 h-4" />
-                  {inCart ? "Added to Cart" : "Add to Cart"}
+                  {inCart ? (
+                    <>
+                      <CheckIcon className="size-4" />
+                      <span>Added to Cart</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCartIcon className="size-4" />
+                      <span>Add to Cart</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
+        {/* Reviews Section */}
         {product.reviewCount > 0 && <DummyReviewsSection product={product} />}
 
+        {/* Related Products */}
         {relatedProducts.length > 0 && (
-          <section className="mt-12 mb-44">
-            <div className="flex items-center justify-between mb-6">
+          <section className="mt-14 mb-12">
+            <div className="section-header">
               <div>
-                <h2 className="text-2xl font-semibold text-app-green">Related Products</h2>
-                <p className="text-sm text-app-text-light mt-1">More from {categoryLabel}</p>
+                <span className="badge-fresh mb-2">
+                  You May Also Like
+                </span>
+                <h2 className="section-title">Related Products</h2>
+                <p className="section-subtitle capitalize">
+                  More fresh items from {categoryLabel}
+                </p>
               </div>
 
-              <Link to={`/products?category=${product.category}`} className="text-sm font-semibold text-app-orange hover:text-app-orange-dark flex items-center gap-1 transition-colors">
-                View All <ArrowRightIcon className="size-4" />
+              <Link
+                to={`/products?category=${product.category}`}
+                className="section-link group"
+              >
+                <span>View All</span>
+                <ArrowRightIcon className="size-4 group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 xl:gap-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
               {relatedProducts.slice(0, 5).map((rp) => (
                 <ProductCard key={rp._id} product={rp} />
               ))}
@@ -187,7 +298,7 @@ const ProductPage = () => {
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default ProductPage
+export default ProductPage;

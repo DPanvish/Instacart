@@ -421,6 +421,17 @@ body {
 .deals-hero-banner {
   @apply relative overflow-hidden bg-gradient-to-br from-[#c2410c] via-[#f97316] to-[#ea580c] text-white py-12 sm:py-16 border-b border-orange-300/20 shadow-sm;
 }
+
+/* ==========================================================================
+   PRODUCT DETAIL PAGE (Tailwind Format)
+   ========================================================================== */
+.product-detail-card {
+  @apply bg-white rounded-3xl border border-[#e8e3d8] shadow-xs overflow-hidden;
+}
+
+.product-detail-image-box {
+  @apply relative bg-[#fbf9f5] flex items-center justify-center p-8 md:p-12 min-h-[320px] md:min-h-[480px] border-b md:border-b-0 md:border-r border-[#f0ece3];
+}
 }
 
 /* ==========================================================================
