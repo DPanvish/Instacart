@@ -432,6 +432,25 @@ body {
 .product-detail-image-box {
   @apply relative bg-[#fbf9f5] flex items-center justify-center p-8 md:p-12 min-h-[320px] md:min-h-[480px] border-b md:border-b-0 md:border-r border-[#f0ece3];
 }
+
+/* ==========================================================================
+   MY ORDERS PAGE (Tailwind Format)
+   ========================================================================== */
+.order-tab-btn {
+  @apply px-4 py-2 text-xs sm:text-sm font-semibold rounded-full whitespace-nowrap transition-all border;
+}
+
+.order-tab-btn.active {
+  @apply bg-[#0f3822] text-white border-[#0f3822] shadow-xs;
+}
+
+.order-tab-btn.inactive {
+  @apply bg-white text-[#3c4c42] border-[#e8e3d8] hover:border-[#108942] hover:bg-[#ebf7ee] hover:text-[#0f3822];
+}
+
+.order-card {
+  @apply block max-w-4xl bg-white rounded-2xl border border-[#e8e3d8] p-5 sm:p-6 hover:border-[#bbf0cd] hover:shadow-md transition-all;
+}
 }
 
 /* ==========================================================================
