@@ -470,6 +470,21 @@ body {
 .tracking-map-wrap {
   @apply rounded-2xl overflow-hidden border border-[#e8e3d8] shadow-xs bg-white;
 }
+
+/* ==========================================================================
+   ADDRESSES PAGE & MODAL (Tailwind Format)
+   ========================================================================== */
+.address-card {
+  @apply max-w-3xl bg-white rounded-2xl border border-[#e8e3d8] p-5 sm:p-6 flex items-start justify-between gap-4 shadow-xs hover:border-[#bbf0cd] hover:shadow-md transition-all;
+}
+
+.address-icon-box {
+  @apply size-11 rounded-xl bg-gradient-to-tr from-[#ebf7ee] to-[#d8f3e0] border border-[#bbf0cd] text-[#108942] flex items-center justify-center shrink-0;
+}
+
+.address-modal {
+  @apply bg-white rounded-3xl border border-[#e8e3d8] p-6 sm:p-7 w-full max-w-lg shadow-2xl;
+}
 }
 
 /* ==========================================================================
