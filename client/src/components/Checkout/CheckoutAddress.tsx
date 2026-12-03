@@ -1,50 +1,92 @@
-import { ChevronRightIcon, MapPinIcon, PlusIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronRightIcon, MapPinIcon, PlusIcon } from "lucide-react";
+import type { Dispatch, SetStateAction } from "react";
+import { Link } from "react-router-dom";
+import type { Address } from "../../types";
 
-const CheckoutAddress = ({ user, address, setAddress, setStep }: any) => {
-    return (
-        <div className="bg-white rounded-2xl p-6 animate-fade-in">
-            <h2 className="text-lg font-semibold text-app-green mb-5 flex items-center gap-2">
-                <MapPinIcon className="size-5" /> Delivery Address
-            </h2>
-            {user?.addresses && user.addresses.length > 0 && (
-                <div className="mb-6">
-                    <h3 className="text-sm font-semibold text-app-green mb-3">Saved Addresses</h3>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                        {user.addresses.map((addr: any) => (
-                            <div
-                                key={addr._id || addr.label}
-                                onClick={() => setAddress({
-                                    label: addr.label,
-                                    address: addr.address,
-                                    city: addr.city,
-                                    state: addr.state,
-                                    zip: addr.zip,
-                                    lat: addr.lat,
-                                    lng: addr.lng,
-                                })}
-                                className={`p-4 rounded-xl border cursor-pointer transition-colors ${address.label === addr.label && address.address === addr.address ? 'border-app-green bg-app-cream' : 'border-app-border hover:bg-app-cream'}`}
-                            >
-                                <div className="flex items-center gap-2 mb-1">
-                                    <MapPinIcon className="size-4 text-app-green" />
-                                    <span className="font-semibold text-zinc-900 text-sm">{addr.label}</span>
-                                    {addr.isDefault && <span className="text-[10px] font-semibold text-app-orange uppercase tracking-wider bg-orange-50 px-2 py-0.5 rounded-full">Default</span>}
-                                </div>
-                                <p className="text-sm text-zinc-600 truncate">{addr.address}</p>
-                                <p className="text-xs text-zinc-500">{addr.city}, {addr.state} {addr.zip}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-            <Link to="/addresses" className="mt-6 px-6 py-3 border border-gray-600 text-gray-600 rounded-xl flex-center gap-2">
-                Add New Address <PlusIcon className="size-4" />
-            </Link>
-            <button onClick={() => { setStep("payment"); scrollTo(0, 0) }} disabled={!address.address || !address.city} className="mt-6 px-6 py-3 bg-app-green text-white font-semibold rounded-xl hover:bg-app-green-light transition-colors disabled:opacity-50 flex items-center gap-2">
-                Continue to Payment <ChevronRightIcon className="size-4" />
-            </button>
-        </div>
-    )
+interface CheckoutAddressProps {
+  user?: { addresses?: Address[] } | null;
+  address: Address;
+  setAddress: Dispatch<SetStateAction<Address>>;
+  setStep: Dispatch<SetStateAction<string>>;
 }
 
-export default CheckoutAddress
+const CheckoutAddress = ({
+  user,
+  address,
+  setAddress,
+  setStep,
+}: CheckoutAddressProps) => {
+  return (
+    <div className="checkout-card animate-fade-in">
+      <h2 className="text-lg font-extrabold text-[#0e1e15] mb-5 flex items-center gap-2.5">
+        <div className="size-8 rounded-lg bg-[#ebf7ee] border border-[#bbf0cd] text-[#108942] flex-center shrink-0">
+          <MapPinIcon className="size-4" />
+        </div>
+        <span>Delivery Address</span>
+      </h2>
+
+      {user?.addresses && user.addresses.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#6e7f75] mb-3">
+            Saved Addresses
+          </h3>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {user.addresses.map((addr) => {
+              const isSelected =
+                address.label === addr.label && address.address === addr.address;
+              return (
+                <div
+                  key={addr._id || addr.label}
+                  onClick={() => setAddress(addr)}
+                  className={`checkout-select-card ${
+                    isSelected ? "selected" : "unselected"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <MapPinIcon className="size-4 text-[#108942] shrink-0" />
+                    <span className="font-bold text-[#0e1e15] text-sm">
+                      {addr.label}
+                    </span>
+                    {addr.isDefault && (
+                      <span className="badge-carrot !py-0.5 !px-2 text-[10px] ml-auto">
+                        Default
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[#3c4c42] truncate">
+                    {addr.address}
+                  </p>
+                  <p className="text-xs text-[#6e7f75] mt-0.5">
+                    {addr.city}, {addr.state} {addr.zip}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#f0ece3]">
+        <Link to="/addresses" className="btn-outline">
+          <PlusIcon className="size-4 text-[#108942]" />
+          <span>Add New Address</span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => {
+            setStep("payment");
+            scrollTo(0, 0);
+          }}
+          disabled={!address.address || !address.city}
+          className="btn-primary ml-auto"
+        >
+          <span>Continue to Payment</span>
+          <ChevronRightIcon className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default CheckoutAddress;

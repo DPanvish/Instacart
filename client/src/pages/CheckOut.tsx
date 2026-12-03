@@ -1,9 +1,16 @@
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { dummyAddressData } from "../assets/assets";
 import { useState } from "react";
 import type { Address } from "../types";
-import { ArrowLeft, CheckIcon, ChevronRightIcon, CreditCardIcon, MapPinIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckIcon,
+  ChevronRightIcon,
+  CreditCardIcon,
+  MapPinIcon,
+  ShoppingBagIcon,
+} from "lucide-react";
 import CheckoutAddress from "../components/Checkout/CheckoutAddress";
 import CheckoutPayment from "../components/Checkout/CheckoutPayment";
 import CheckoutReview from "../components/Checkout/CheckoutReview";
@@ -12,8 +19,8 @@ const CheckOut = () => {
   const navigate = useNavigate();
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
 
-  const {items, cartTotal} = useCart();
-  const {user} = {user: {addresses: dummyAddressData}};
+  const { items, cartTotal } = useCart();
+  const { user } = { user: { addresses: dummyAddressData } };
 
   const [step, setStep] = useState("address");
   const [loading, setLoading] = useState(false);
@@ -34,20 +41,21 @@ const CheckOut = () => {
   const tax = cartTotal * 0.08;
   const total = cartTotal + deliveryFee + tax;
 
-  const steps: {key: string; label: string; icon: typeof MapPinIcon}[] = [
-    {key: "address", label: "Address", icon: MapPinIcon},
-    {key: "payment", label: "Payment", icon: CreditCardIcon},
-    {key: "review", label: "Review", icon: CheckIcon},
-  ]
+  const steps: { key: string; label: string; icon: typeof MapPinIcon }[] = [
+    { key: "address", label: "Address", icon: MapPinIcon },
+    { key: "payment", label: "Payment", icon: CreditCardIcon },
+    { key: "review", label: "Review", icon: CheckIcon },
+  ];
 
   const handlePlaceOrder = async () => {
     setLoading(true);
     navigate("/orders");
-  }
+  };
 
   useState(() => {
-    if(user?.addresses?.length){
-      const defaultAddr = user.addresses.find((a) => a.isDefault) || user.addresses[0];
+    if (user?.addresses?.length) {
+      const defaultAddr =
+        user.addresses.find((a) => a.isDefault) || user.addresses[0];
       setAddress({
         _id: defaultAddr?._id,
         label: defaultAddr?.label,
@@ -62,64 +70,153 @@ const CheckOut = () => {
     }
   });
 
-  if(items.length == 0){
+  if (items.length == 0) {
     return (
-      <div className="min-h-screen bg-app-cream flex-center">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold text-app-green mb-2">Your cart is empty</h2>
-          <p className="text-sm text-app-text-light mb-4">Add some products to checkout</p>
-          <button onClick={() => navigate("/products")} className="px-5 py-2.5 bg-app-green text-white text-sm font-medium rounded-xl hover:bg-app-green-light transition-colors">
+      <div className="min-h-screen bg-[#fbf9f5] flex-center px-4">
+        <div className="grocery-card max-w-md w-full text-center py-12">
+          <div className="size-16 rounded-2xl bg-gradient-to-tr from-[#ebf7ee] to-[#d8f3e0] border border-[#bbf0cd] text-[#108942] flex-center mx-auto mb-4 shadow-xs">
+            <ShoppingBagIcon className="size-8" />
+          </div>
+          <h2 className="text-xl font-bold text-[#0e1e15] mb-1.5">
+            Your cart is empty
+          </h2>
+          <p className="text-sm text-[#6e7f75] mb-6">
+            Add some fresh groceries to checkout
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/products")}
+            className="btn-primary !py-2.5 !px-6 text-sm"
+          >
             Browse Products
           </button>
         </div>
       </div>
-    )
+    );
   }
+
   return (
-    <div className="min-h-screen bg-app-cream">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-app-text-light hover:text-app-green mb-6 transition-colors">
-          <ArrowLeft className="size-4" /> Back
+    <div className="min-h-screen bg-[#fbf9f5] pb-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#6e7f75] hover:text-[#0f3822] mb-6 transition-colors group"
+        >
+          <ArrowLeft className="size-4 group-hover:-translate-x-0.5 transition-transform" />
+          <span>Back</span>
         </button>
 
-        <h1 className="text-2xl font-semibold text-app-green mb-8">Checkout</h1>
+        {/* Page Title */}
+        <div className="mb-6">
+          <h1 className="section-title">Checkout</h1>
+          <p className="section-subtitle">
+            Complete your order in a few quick steps
+          </p>
+        </div>
 
-        <div className="flex items-center gap-2 mb-8">
+        {/* Stepper */}
+        <div className="flex items-center gap-2 mb-8 overflow-x-auto no-scrollbar pb-1">
           {steps.map((s, i) => (
-            <div key={s.key} className="flex items-center gap-2">
-              <button onClick={() => setStep(s.key)} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${step === s.key ? "bg-app-green text-white" : "bg-white text-app-text-light"}`}>
-                <s.icon className="size-4" /> {s.label}
-                {i < steps.length - 1 && <ChevronRightIcon className="size-4 text-app-text-light" />}
+            <div key={s.key} className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setStep(s.key)}
+                className={`checkout-step-btn ${
+                  step === s.key ? "active" : "inactive"
+                }`}
+              >
+                <s.icon className="size-4" />
+                <span>{s.label}</span>
               </button>
+              {i < steps.length - 1 && (
+                <ChevronRightIcon className="size-4 text-[#cbd5cf]" />
+              )}
             </div>
           ))}
         </div>
 
-        <div className="md:col-span-2">
-          {step === "address" && <CheckoutAddress address={address} setAddress={setAddress} setStep={setStep} user={user} />}
-          {step === "payment" && <CheckoutPayment paymentMethod={paymentMethod} setPaymentMethod={setPaymentMethod} setStep={setStep} />}
-          {step === "review" && <CheckoutReview address={address} items={items} handlePlaceOrder={handlePlaceOrder} loading={loading} total={total} />}
-        </div>
-
-        <div className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-app-text-light">Subtotal ({items.length} items)</span>
-            <span>{currency}{cartTotal.toFixed(2)}</span>
+        {/* Main Grid: Active Step + Order Summary */}
+        <div className="grid lg:grid-cols-3 gap-6 items-start">
+          <div className="lg:col-span-2">
+            {step === "address" && (
+              <CheckoutAddress
+                address={address}
+                setAddress={setAddress}
+                setStep={setStep}
+                user={user}
+              />
+            )}
+            {step === "payment" && (
+              <CheckoutPayment
+                paymentMethod={paymentMethod}
+                setPaymentMethod={setPaymentMethod}
+                setStep={setStep}
+              />
+            )}
+            {step === "review" && (
+              <CheckoutReview
+                address={address}
+                items={items}
+                handlePlaceOrder={handlePlaceOrder}
+                loading={loading}
+                total={total}
+              />
+            )}
           </div>
 
-          <div className="flex justify-between">
-            <span className="text-app-text-light">Delivery</span>
-            <span>{deliveryFee === 0 ? <span className="text-app-success">Free</span> : `${currency}${deliveryFee.toFixed(2)}`}</span>
-          </div>
+          {/* Order Summary Sidebar */}
+          <div className="checkout-card lg:sticky lg:top-24">
+            <h3 className="text-base font-extrabold text-[#0e1e15] mb-4 pb-3 border-b border-[#f0ece3]">
+              Order Summary
+            </h3>
 
-          <div className="flex justify-between pt-3 border-t border-app-border text-base font-semibold">
-            <span>Total</span>
-            <span className="text-app-green">{currency}{total.toFixed(2)}</span>
+            <div className="space-y-2.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-[#6e7f75]">
+                  Subtotal ({items.length}{" "}
+                  {items.length === 1 ? "item" : "items"})
+                </span>
+                <span className="font-semibold text-[#0e1e15]">
+                  {currency}{cartTotal.toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center">
+                <span className="text-[#6e7f75]">Delivery</span>
+                <span>
+                  {deliveryFee === 0 ? (
+                    <span className="badge-fresh !py-0.5 !px-2 text-[11px]">
+                      Free
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-[#0e1e15]">
+                      {currency}{deliveryFee.toFixed(2)}
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-[#6e7f75]">Estimated Tax</span>
+                <span className="font-semibold text-[#0e1e15]">
+                  {currency}{tax.toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center pt-3 border-t border-[#e8e3d8] text-base font-extrabold text-[#0f3822]">
+                <span>Total</span>
+                <span>
+                  {currency}{total.toFixed(2)}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default CheckOut
+export default CheckOut;
