@@ -1,55 +1,110 @@
-import { useState } from "react";
-import { BikeIcon } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { BikeIcon, LockIcon, MailIcon, TruckIcon } from "lucide-react";
 import { heroSectionData } from "../../assets/assets";
 
 export default function DeliveryLogin() {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading] = useState(false);
 
-    const handleSubmit = async (e: React.SubmitEvent) => {
-        e.preventDefault();
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+  };
 
-    };
+  return (
+    <div className="min-h-screen flex bg-[#fbf9f5]">
+      {/* Left Side */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#0f3822] via-[#0b2b1a] to-[#071e14] relative items-center justify-center overflow-hidden text-white">
+        <div className="absolute -top-28 -left-28 size-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-28 -right-28 size-96 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
 
-    return (
-        <div className="min-h-screen flex">
-            {/* Left Side */}
-            <div className="hidden lg:flex lg:w-1/2 bg-app-green relative items-center justify-center">
-                <img src={heroSectionData.hero_image} alt="" className="absolute inset-0 object-cover h-full bg-center opacity-10" />
-                <div className="relative text-center px-12">
-                    <h2 className="text-4xl font-semibold text-white mb-4">Delivery Partner Portal</h2>
-                    <p className="text-white/60 font-serif text-xl max-w-sm mx-auto">Manage your deliveries and keep customers happy.</p>
-                </div>
-            </div>
+        <img
+          src={heroSectionData.hero_image}
+          alt=""
+          className="absolute inset-0 object-cover w-full h-full opacity-15 mix-blend-overlay pointer-events-none"
+        />
 
-            {/* Right Side Form */}
-            <div className="flex-1 flex-center px-4 py-12 bg-app-cream">
-                <div className="w-full max-w-md">
-                    <div className="text-center mb-8">
-                        <div className="flex-center gap-2 mb-4">
-                            <BikeIcon className="size-7 text-app-green" />
-                            <span className="text-2xl font-semibold text-app-green">Instacart</span>
-                        </div>
-                        <h1 className="text-2xl font-semibold text-app-green mb-2">Delivery Partner Login</h1>
-                        <p className="text-sm text-app-text-light">Sign in to manage your deliveries</p>
-                    </div>
-
-                    <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-8 space-y-5">
-                        <div>
-                            <label className="block text-sm font-medium text-app-green mb-1.5">Email</label>
-                            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border not-focus:border-app-border text-sm transition-colors" placeholder="partner@example.com" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-app-green mb-1.5">Password</label>
-                            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border not-focus:border-app-border text-sm transition-colors" placeholder="••••••••" />
-                        </div>
-                        <button type="submit" disabled={loading} className="w-full py-3 bg-app-green text-white font-semibold rounded-xl hover:bg-app-green-light transition-colors disabled:opacity-60">
-                            {loading ? "Signing in..." : "Sign In"}
-                        </button>
-                    </form>
-                </div>
-            </div>
+        <div className="relative z-10 text-center px-12 max-w-lg animate-fade-in">
+          <span className="badge-glass-dark mb-6">
+            <TruckIcon className="size-3.5 text-emerald-300" />
+            Partner Network
+          </span>
+          <h2 className="text-4xl font-extrabold text-white mb-4 tracking-tight">
+            Delivery Partner{" "}
+            <span className="font-serif italic text-emerald-300 font-normal block">
+              Portal
+            </span>
+          </h2>
+          <p className="text-white/70 text-lg max-w-sm mx-auto leading-relaxed">
+            Manage your deliveries and keep customers happy.
+          </p>
         </div>
-    );
+      </div>
+
+      {/* Right Side Form */}
+      <div className="flex-1 flex-center px-4 py-12 bg-[#fbf9f5]">
+        <div className="w-full max-w-md animate-fade-in">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center gap-2.5 mb-5">
+              <div className="size-11 rounded-2xl bg-gradient-to-tr from-[#0f3822] to-[#16a34a] flex-center text-white shadow-md shadow-emerald-950/20">
+                <BikeIcon className="size-6" />
+              </div>
+              <span className="text-2xl font-extrabold tracking-tight text-[#0f3822]">
+                Instacart<span className="text-[#f97316]">.</span>
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0e1e15] mb-2 tracking-tight">
+              Delivery Partner Login
+            </h1>
+            <p className="text-sm text-[#6e7f75]">
+              Sign in to manage your deliveries
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleSubmit}
+            className="grocery-card !p-7 sm:!p-8 space-y-5"
+          >
+            <div>
+              <label className="grocery-label">Email</label>
+              <div className="grocery-input-wrapper">
+                <MailIcon className="grocery-input-icon" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="grocery-input with-leading-icon"
+                  placeholder="partner@example.com"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="grocery-label">Password</label>
+              <div className="grocery-input-wrapper">
+                <LockIcon className="grocery-input-icon" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="grocery-input with-leading-icon"
+                  placeholder="••••••••"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full"
+            >
+              {loading ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
 }
