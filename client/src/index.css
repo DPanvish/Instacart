@@ -516,6 +516,61 @@ body {
 .checkout-select-card.unselected {
   @apply border-[#e8e3d8] bg-white hover:border-[#bbf0cd] hover:bg-[#fbf9f5];
 }
+
+/* ==========================================================================
+   ADMIN & DELIVERY PORTAL (Tailwind Format)
+   ========================================================================== */
+.admin-sidebar {
+  @apply w-full lg:w-64 shrink-0 h-fit bg-white rounded-2xl p-4 border border-[#e8e3d8] shadow-xs;
+}
+
+.admin-nav-link {
+  @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all;
+}
+
+.admin-nav-link.active {
+  @apply bg-[#0f3822] text-white font-semibold shadow-xs;
+}
+
+.admin-nav-link.inactive {
+  @apply text-[#6e7f75] hover:bg-[#ebf7ee] hover:text-[#0f3822];
+}
+
+.admin-stat-card {
+  @apply bg-white rounded-2xl p-5 border border-[#e8e3d8] flex items-center justify-between gap-3 shadow-xs hover:border-[#bbf0cd] transition-all;
+}
+
+.admin-table-card {
+  @apply bg-white rounded-2xl border border-[#e8e3d8] shadow-xs overflow-hidden;
+}
+
+.admin-table-header {
+  @apply px-6 py-4 border-b border-[#e8e3d8] flex items-center justify-between gap-4 flex-wrap;
+}
+
+.admin-table-th {
+  @apply px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-[#6e7f75] bg-[#fbf9f5];
+}
+
+.admin-modal-card {
+  @apply bg-white rounded-3xl border border-[#e8e3d8] p-6 w-full shadow-2xl;
+}
+
+.delivery-order-card {
+  @apply bg-white rounded-2xl border border-[#e8e3d8] shadow-xs hover:border-[#bbf0cd] overflow-hidden transition-all;
+}
+
+.delivery-tab-btn {
+  @apply px-4 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all border;
+}
+
+.delivery-tab-btn.active {
+  @apply bg-[#0f3822] text-white border-[#0f3822] shadow-xs;
+}
+
+.delivery-tab-btn.inactive {
+  @apply bg-white text-[#3c4c42] border-[#e8e3d8] hover:border-[#108942] hover:bg-[#ebf7ee] hover:text-[#0f3822];
+}
 }
 
 /* ==========================================================================
