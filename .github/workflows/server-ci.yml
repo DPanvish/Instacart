@@ -39,6 +39,8 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+        env:
+          DATABASE_URL: 'postgresql://user:password@localhost:5432/instacart'
 
       - name: Build server application
         run: npm run build
