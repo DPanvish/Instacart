@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
 
 
-const auth = async (req: Request, res: Response, next: NextFunction) => {
+const admin = async (req: Request, res: Response, next: NextFunction) => {
   try{
     const userId = req.user?.id;
 
@@ -31,4 +31,4 @@ const auth = async (req: Request, res: Response, next: NextFunction) => {
   }
 }
 
-export default auth;
+export default admin;
