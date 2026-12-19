@@ -1,5 +1,5 @@
 import express from "express";
-import auth from "../middleware/auth.js";
+import auth from "../middleware/auth.middleware.js";
 import multer from "multer"
 import cloudinary from "../config/cloudinary.js";
 

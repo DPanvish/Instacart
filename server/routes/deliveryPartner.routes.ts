@@ -1,14 +1,15 @@
 import express from "express";
 import { cancelDelivery, completeDelivery, getDeliveryDetail, getMyDeliveries, loginPartner, updateDeliveryStatus, updateLocation } from "../controllers/deliveryPartner.controller.js";
+import deliveryAuth from "../middleware/deliveryAuth.middleware.js";
 
 const deliveryPartnerRouter = express.Router();
 
 deliveryPartnerRouter.post("/login", loginPartner);
-deliveryPartnerRouter.get("/my-deliveries", getMyDeliveries);
-deliveryPartnerRouter.get("/my-deliveries/:id", getDeliveryDetail);
-deliveryPartnerRouter.put("/my-deliveries/:id/complete", completeDelivery);
-deliveryPartnerRouter.put("/my-deliveries/:id/cancel", cancelDelivery);
-deliveryPartnerRouter.put("/my-deliveries/:id/status", updateDeliveryStatus);
-deliveryPartnerRouter.put("/my-deliveries/:id/location", updateLocation)
+deliveryPartnerRouter.get("/my-deliveries", deliveryAuth, getMyDeliveries);
+deliveryPartnerRouter.get("/my-deliveries/:id", deliveryAuth, getDeliveryDetail);
+deliveryPartnerRouter.put("/my-deliveries/:id/complete", deliveryAuth, completeDelivery);
+deliveryPartnerRouter.put("/my-deliveries/:id/cancel", deliveryAuth, cancelDelivery);
+deliveryPartnerRouter.put("/my-deliveries/:id/status", deliveryAuth, updateDeliveryStatus);
+deliveryPartnerRouter.put("/my-deliveries/:id/location", deliveryAuth, updateLocation)
 
 export default deliveryPartnerRouter;

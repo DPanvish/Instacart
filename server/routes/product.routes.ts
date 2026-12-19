@@ -1,7 +1,7 @@
 import express from "express";
 import { createProduct, deleteProduct, getFlashDeals, getProduct, getProducts, updateProduct } from "../controllers/product.controller.js";
-import admin from "../middleware/admin.js";
-import auth from "../middleware/auth.js";
+import admin from "../middleware/admin.middleware.js";
+import auth from "../middleware/auth.middleware.js";
 
 const productRouter = express.Router();
 
