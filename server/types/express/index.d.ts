@@ -1,4 +1,5 @@
-import { User, DeliveryPartner } from "../../generated/prisma/client.ts";
+import "express";
+import type { DeliveryPartner } from "../../generated/prisma/client.js";
 
 declare global{
   namespace Express{
