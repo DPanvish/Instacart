@@ -1,6 +1,6 @@
 import express from "express"
 import { addAddress, deletedAddress, getAddresses, updateAddress } from "../controllers/address.controller.js";
-import auth from "../middleware/auth.js";
+import auth from "../middleware/auth.middleware.js";
 
 const addressRouter = express.Router();
 
