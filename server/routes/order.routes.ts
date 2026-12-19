@@ -1,6 +1,6 @@
 import express from "express";
-import auth from "../middleware/auth.js";
-import admin from "../middleware/admin.js";
+import auth from "../middleware/auth.middleware.js";
+import admin from "../middleware/admin.middleware.js";
 import { createOrder, getAllOrders, getOrderLocation, getUserOrders, updateOrderStatus, getOrder } from "../controllers/order.controller.js";
 
 const orderRouter = express.Router();
