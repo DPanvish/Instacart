@@ -1,3 +1,4 @@
+/// <reference path="./types/express/index.d.ts" />
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from 'express';
 import cors from "cors";
