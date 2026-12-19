@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { timeStamp } from "node:console";
 
 const generateToken = (id: string) => {
   return jwt.sign({id, role: "delivery"}, process.env.JWT_SECRET as string, {expiresIn: "30d"});
@@ -100,11 +99,11 @@ export const completeDelivery = async(req: Request, res: Response) => {
   });
 
   if(!order || order.status === "Cancelled" || order.status === "Delivered"){
-    res.status(400).json({message: "Invalid Request"});
+    return res.status(400).json({message: "Invalid Request"});
   }
 
   if(order.deliveryOtp !== otp){
-    return res.status(500).json({message: "Invalid OTP"});
+    return res.status(400).json({message: "Invalid OTP"});
   }
 
   const history = order.statusHistory as any[];
@@ -134,16 +133,20 @@ export const cancelDelivery = async(req: Request, res: Response) => {
     }
   })
 
-  if(order!.status === "Delivered"){
+  if(!order){
+    return res.status(404).json({message: "Delivery not found"});
+  }
+
+  if(order.status === "Delivered"){
     return res.status(400).json({message: "Cannot cancel a delivered order"});
   }
 
-  const history = order!.statusHistory as any[];
+  const history = order.statusHistory as any[];
 
   history.push({status: "Cancelled", note: reason || "", timestamp: new Date()});
 
   const updatedOrder = await prisma.order.update({
-    where: {id: order!.id},
+    where: {id: order.id},
     data: {
       status: "Cancelled", 
       statusHistory: history
@@ -170,12 +173,16 @@ export const updateDeliveryStatus = async(req: Request, res: Response) => {
     }
   });
 
-  const history = order!.statusHistory as any[];
+  if(!order){
+    return res.status(404).json({message: "Delivery not found"});
+  }
 
-  history.push({status, note: `Status updated to ${status}`, timeStamp: new Date()});
+  const history = order.statusHistory as any[];
+
+  history.push({status, note: `Status updated to ${status}`, timestamp: new Date()});
 
   const updatedOrder = await prisma.order.update({
-    where: {id: order!.id},
+    where: {id: order.id},
     data: {
       status,
       statusHistory: history
@@ -197,8 +204,12 @@ export const updateLocation = async(req: Request, res: Response) => {
     }
   });
 
+  if(!order){
+    return res.status(404).json({message: "Active delivery not found"});
+  }
+
   await prisma.order.update({
-    where: {id: order!.id},
+    where: {id: order.id},
     data: {liveLocation: {lat, lng, updatedAt: new Date()}}
   });
 
