@@ -1,10 +1,16 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { User } from "../types";
 import { useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import api from "../config/api";
 import toast from "react-hot-toast";
 
+
+interface AuthResponse {
+  user: User;
+  token: string;
+}
 
 interface AuthContextType{
   user: User | null;
@@ -18,9 +24,20 @@ interface AuthContextType{
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export function AuthProvider({children}: {children: ReactNode}){
 
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(() => {
     const savedToken = localStorage.getItem("auth_token");
     const savedUser = localStorage.getItem("auth_user");
@@ -33,60 +50,59 @@ export function AuthProvider({children}: {children: ReactNode}){
   });
   const [loading] = useState(false);
 
+  const handleAuthSuccess = (data: AuthResponse, successMessage: string) => {
+    setUser(data.user);
+    setToken(data.token);
+    localStorage.setItem("auth_token", data.token);
+    localStorage.setItem("auth_user", JSON.stringify(data.user));
+    toast.success(successMessage);
+    navigate("/");
+  };
+
+  const loginMutation = useMutation({
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      const { data } = await api.post<AuthResponse>("/auth/login", credentials);
+      return data;
+    },
+    onSuccess: (data) => handleAuthSuccess(data, "Login successful"),
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, "Login failed"));
+    },
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: async (payload: { name: string; email: string; password: string }) => {
+      const { data } = await api.post<AuthResponse>("/auth/register", payload);
+      return data;
+    },
+    onSuccess: (data) => handleAuthSuccess(data, "Registration successful"),
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, "Registration failed"));
+    },
+  });
+
   const login = async(email: string, password: string) => {
-    try{
-      const {data} = await api.post("/auth/login", {
-        email,
-        password
-      });
-
-      setUser(data.user);
-      setToken(data.token);
-
-      localStorage.setItem("auth_token", data.token);
-      localStorage.setItem("auth_user", JSON.stringify(data.user));
-      toast.success("Login successful");
-      navigate("/");
-    }catch(error: unknown){
-      const message = axios.isAxiosError(error)
-        ? error.response?.data?.message || error.message
-        : error instanceof Error
-        ? error.message
-        : "Login failed";
-      toast.error(message);
+    try {
+      await loginMutation.mutateAsync({ email, password });
+    } catch {
+      // Handled by loginMutation.onError
     }
-  }
+  };
 
   const register = async(name: string, email: string, password: string) => {
-    try{
-      const {data} = await api.post("/auth/register", {
-        name,
-        email,
-        password
-      });
-
-      setUser(data.user);
-      setToken(data.token);
-
-      localStorage.setItem("auth_token", data.token);
-      localStorage.setItem("auth_user", JSON.stringify(data.user));
-      toast.success("Registration successful");
-      navigate("/");
-    }catch(error: unknown){
-      const message = axios.isAxiosError(error)
-        ? error.response?.data?.message || error.message
-        : error instanceof Error
-        ? error.message
-        : "Registration failed";
-      toast.error(message);
+    try {
+      await registerMutation.mutateAsync({ name, email, password });
+    } catch {
+      // Handled by registerMutation.onError
     }
-  }
+  };
 
   const logout = () => {
     setUser(null);
     setToken(null);
     localStorage.removeItem("auth_token");
     localStorage.removeItem("auth_user");
+    queryClient.clear();
   }
 
   const updateUser = (userData: Partial<User>) => {
