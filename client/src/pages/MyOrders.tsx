@@ -86,15 +86,15 @@ const MyOrders = () => {
           <div className="space-y-4">
             {orders.map((order) => (
               <Link
-                key={order._id}
-                to={`/orders/${order._id}`}
+                key={order.id}
+                to={`/orders/${order.id}`}
                 className="order-card group animate-fade-in"
               >
                 {/* Top Row: ID, Date, Status */}
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div>
                     <p className="text-sm sm:text-base font-extrabold text-[#0f3822]">
-                      Order #{order._id.slice(-8).toUpperCase()}
+                      Order #{order.id.slice(-8).toUpperCase()}
                     </p>
                     <div className="flex items-center gap-1.5 mt-1 text-[#6e7f75]">
                       <CalendarIcon className="size-3.5" />

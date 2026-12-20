@@ -36,7 +36,7 @@ const CheckoutAddress = ({
                 address.label === addr.label && address.address === addr.address;
               return (
                 <div
-                  key={addr._id || addr.label}
+                  key={addr.id || addr.label}
                   onClick={() => setAddress(addr)}
                   className={`checkout-select-card ${
                     isSelected ? "selected" : "unselected"

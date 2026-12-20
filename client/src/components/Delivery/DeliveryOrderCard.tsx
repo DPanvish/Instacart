@@ -32,12 +32,12 @@ export default function DeliveryOrderCard({
       : { name: "Customer", email: "", phone: "" };
 
   return (
-    <div key={order._id} className="delivery-order-card animate-fade-in">
+    <div key={order.id} className="delivery-order-card animate-fade-in">
       {/* Header */}
       <div className="px-5 py-4 border-b border-[#f0ece3] flex items-center justify-between bg-[#fbf9f5]/60">
         <div className="flex items-center gap-3">
           <span className="text-sm font-mono font-bold text-[#0f3822]">
-            #{order._id.slice(-6).toUpperCase()}
+            #{order.id.slice(-6).toUpperCase()}
           </span>
           <span
             className={`px-3 py-1 text-xs font-semibold rounded-full capitalize ${
@@ -97,7 +97,7 @@ export default function DeliveryOrderCard({
               type="button"
               onClick={() =>
                 handleUpdateStatus(
-                  order._id,
+                  order.id,
                   order.status === "Assigned" ? "Packed" : "Out for Delivery"
                 )
               }
@@ -111,7 +111,7 @@ export default function DeliveryOrderCard({
           {order.status === "Out for Delivery" && (
             <button
               type="button"
-              onClick={() => setOtpModal(order._id)}
+              onClick={() => setOtpModal(order.id)}
               className="btn-secondary !py-2 !px-4 !text-xs sm:!text-sm"
             >
               <CheckCircleIcon className="size-4" />
@@ -122,7 +122,7 @@ export default function DeliveryOrderCard({
           {order.status !== "Delivered" && order.status !== "Cancelled" && (
             <button
               type="button"
-              onClick={() => setCancelModal(order._id)}
+              onClick={() => setCancelModal(order.id)}
               className="px-4 py-2 text-xs sm:text-sm font-semibold bg-red-50 text-red-600 border border-red-200 rounded-xl hover:bg-red-100 transition-colors flex items-center gap-1.5 ml-auto"
             >
               <XCircleIcon className="size-4" />

@@ -27,7 +27,7 @@ export default function AdminProductForm() {
   useEffect(() => {
     const fetchData = async () => {
       if (isEdit) {
-        const found = dummyProducts.find((p) => p._id === id);
+        const found = dummyProducts.find((p) => p.id === id);
         if (found) {
           setFormData({
             name: found.name,

@@ -67,7 +67,7 @@ export default function AdminDeliveryPartners() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {partners.map((p) => (
             <div
-              key={p._id}
+              key={p.id}
               className="grocery-card !p-5 space-y-4 flex flex-col justify-between"
             >
               <div className="space-y-3">
@@ -113,7 +113,7 @@ export default function AdminDeliveryPartners() {
 
               <button
                 type="button"
-                onClick={() => toggleActive(p._id, p.isActive)}
+                onClick={() => toggleActive(p.id, p.isActive)}
                 className={`w-full py-2 text-xs font-semibold rounded-xl border transition-colors ${
                   p.isActive
                     ? "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
