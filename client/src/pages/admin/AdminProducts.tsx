@@ -68,7 +68,7 @@ export default function AdminProducts() {
             ) : (
               products.map((product) => (
                 <tr
-                  key={product._id}
+                  key={product.id}
                   className="hover:bg-[#fbf9f5] transition-colors"
                 >
                   <td className="px-6 py-4">
@@ -113,7 +113,7 @@ export default function AdminProducts() {
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Link
-                        to={`/admin/products/${product._id}/edit`}
+                        to={`/admin/products/${product.id}/edit`}
                         aria-label="Edit product"
                         className="p-2 text-[#6e7f75] hover:text-[#ea580c] bg-[#fbf9f5] border border-[#e8e3d8] hover:bg-[#fff4ed] hover:border-[#fed7aa] rounded-xl transition-colors"
                       >
@@ -122,7 +122,7 @@ export default function AdminProducts() {
                       <button
                         type="button"
                         onClick={() =>
-                          handleMarkOutOfStock(product._id, product.name)
+                          handleMarkOutOfStock(product.id, product.name)
                         }
                         title="Mark Out of Stock"
                         className="p-2 text-[#6e7f75] hover:text-red-600 bg-[#fbf9f5] border border-[#e8e3d8] hover:bg-red-50 hover:border-red-200 rounded-xl transition-colors"

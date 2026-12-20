@@ -17,7 +17,7 @@ const OrderTracking = () => {
 
   const order: Order | null = useMemo(
     () =>
-      (dummyDashboardOrdersData.find((o) => o._id === id) as unknown as Order) ??
+      (dummyDashboardOrdersData.find((o) => o.id === id) as unknown as Order) ??
       null,
     [id]
   );
@@ -47,7 +47,7 @@ const OrderTracking = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-5 border-b border-[#e8e3d8]">
           <div>
             <h1 className="section-title">
-              Order #{order._id.slice(-8).toUpperCase()}
+              Order #{order.id.slice(-8).toUpperCase()}
             </h1>
             <p className="section-subtitle">
               Placed on{" "}

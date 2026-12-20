@@ -1,25 +1,44 @@
-import { useMemo, useState } from "react";
+import { useEffect } from "react";
 import type { Product } from "../types";
 import { Link, useSearchParams } from "react-router-dom";
-import { dummyProducts } from "../assets/assets";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
 import { Home, Search } from "lucide-react";
 import Loading from "../components/Loading";
 import ProductCard from "../components/ProductCard";
+import api from "../config/api";
+import toast from "react-hot-toast";
 
 const SearchResults = () => {
-  const [loading] = useState(false);
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
 
-  const products: Product[] = useMemo(() => {
-    if (!query) {
-      return [];
-    }
+  const {
+    data: products = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["search-products", query],
+    enabled: Boolean(query),
+    queryFn: async () => {
+      const { data } = await api.get<{ products: Product[] }>(
+        `/products?search=${encodeURIComponent(query)}`
+      );
+      return data.products;
+    },
+  });
 
-    return dummyProducts.filter((p) =>
-      p.name.toLowerCase().includes(query.toLowerCase())
-    );
-  }, [query]);
+  useEffect(() => {
+    if (isError) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Search failed";
+      toast.error(message);
+    }
+  }, [isError, error]);
 
   return (
     <div className="min-h-screen bg-[#fbf9f5] pb-20">
@@ -66,7 +85,7 @@ const SearchResults = () => {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
             {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}

@@ -45,7 +45,7 @@ export default function CheckoutReview({
       <div className="space-y-3 mb-6">
         {items.map((item) => (
           <div
-            key={item.product._id}
+            key={item.product.id}
             className="flex items-center gap-3.5 py-2 border-b border-[#f0ece3] last:border-b-0"
           >
             <div className="size-12 rounded-xl bg-[#fbf9f5] border border-[#e8e3d8] p-1 flex-center shrink-0 overflow-hidden">

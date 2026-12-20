@@ -13,7 +13,7 @@ const AddressCard = ({ addr, onEditHandler }: AddressCardProps) => {
   };
 
   return (
-    <div key={addr._id} className="address-card animate-fade-in">
+    <div key={addr.id} className="address-card animate-fade-in">
       <div className="flex gap-4">
         <div className="address-icon-box">
           <MapPinIcon className="size-5" />
@@ -51,7 +51,7 @@ const AddressCard = ({ addr, onEditHandler }: AddressCardProps) => {
 
         <button
           type="button"
-          onClick={() => handleDelete(addr._id)}
+          onClick={() => handleDelete(addr.id)}
           aria-label="Delete address"
           className="p-2 text-[#6e7f75] hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
         >
