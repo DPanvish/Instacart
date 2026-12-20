@@ -85,7 +85,7 @@ const CartSidebar = () => {
             </div>
           ) : (
             items.map((item) => (
-              <div key={item.product._id} className="cart-item-card">
+              <div key={item.product.id} className="cart-item-card">
                 <div className="cart-item-image-wrap">
                   <img
                     src={item.product.image}
@@ -108,7 +108,7 @@ const CartSidebar = () => {
                     <div className="cart-qty-stepper">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.product._id, item.quantity - 1)}
+                        onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
                         aria-label="Decrease quantity"
                         className="cart-qty-btn"
                       >
@@ -121,7 +121,7 @@ const CartSidebar = () => {
 
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.product._id, item.quantity + 1)}
+                        onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
                         aria-label="Increase quantity"
                         className="cart-qty-btn"
                       >
@@ -135,7 +135,7 @@ const CartSidebar = () => {
                       </span>
                       <button
                         type="button"
-                        onClick={() => removeFromCart(item.product._id)}
+                        onClick={() => removeFromCart(item.product.id)}
                         aria-label={`Remove ${item.product.name}`}
                         className="p-1.5 rounded-lg text-[#9aaba1] hover:text-red-600 hover:bg-red-50 transition-colors"
                       >

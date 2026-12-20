@@ -114,11 +114,11 @@ export default function AdminDashboard() {
               ) : (
                 stats?.recentOrders.map((order) => (
                   <tr
-                    key={order._id}
+                    key={order.id}
                     className="hover:bg-[#fbf9f5] transition-colors"
                   >
                     <td className="px-6 py-4 font-mono text-xs font-bold text-[#0f3822]">
-                      #{order._id.slice(-6).toUpperCase()}
+                      #{order.id.slice(-6).toUpperCase()}
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-semibold text-[#0e1e15]">

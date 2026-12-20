@@ -91,12 +91,12 @@ export default function AdminOrders() {
               ) : (
                 orders.map((order) => (
                   <tr
-                    key={order._id}
+                    key={order.id}
                     className="hover:bg-[#fbf9f5] transition-colors"
                   >
                     <td className="px-6 py-4">
                       <p className="font-mono font-bold text-[#0f3822]">
-                        #{order._id.slice(-6).toUpperCase()}
+                        #{order.id.slice(-6).toUpperCase()}
                       </p>
                       <p className="text-xs text-[#6e7f75]">
                         {new Date(order.createdAt).toLocaleString()}
@@ -138,7 +138,7 @@ export default function AdminOrders() {
                         <button
                           type="button"
                           onClick={() => {
-                            setAssignModal(order._id);
+                            setAssignModal(order.id);
                             setSelectedPartner("");
                           }}
                           className="px-3 py-1.5 text-xs font-semibold bg-[#ebf7ee] text-[#0f3822] border border-[#bbf0cd] rounded-xl hover:bg-[#dbf1e1] transition-colors flex items-center gap-1.5"
@@ -152,7 +152,7 @@ export default function AdminOrders() {
                       <select
                         value={order.status}
                         onChange={(e) =>
-                          handleStatusChange(order._id, e.target.value)
+                          handleStatusChange(order.id, e.target.value)
                         }
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold border-r-8 border-transparent outline-none cursor-pointer leading-tight ${
                           statusColors[order.status] ||
@@ -193,10 +193,10 @@ export default function AdminOrders() {
               ) : (
                 <div className="space-y-2.5 mb-5 max-h-60 overflow-y-auto">
                   {partners.map((p) => {
-                    const isSelected = selectedPartner === p._id;
+                    const isSelected = selectedPartner === p.id;
                     return (
                       <label
-                        key={p._id}
+                        key={p.id}
                         className={`checkout-select-card !p-3 flex items-center gap-3 ${
                           isSelected ? "selected" : "unselected"
                         }`}
@@ -204,9 +204,9 @@ export default function AdminOrders() {
                         <input
                           type="radio"
                           name="partner"
-                          value={p._id}
+                          value={p.id}
                           checked={isSelected}
-                          onChange={() => setSelectedPartner(p._id)}
+                          onChange={() => setSelectedPartner(p.id)}
                           className="accent-[#108942] cursor-pointer"
                         />
                         <div className="size-8 rounded-full bg-gradient-to-tr from-[#0f3822] to-[#16a34a] flex-center shrink-0">
