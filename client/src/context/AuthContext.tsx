@@ -1,6 +1,7 @@
-import { createContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { User } from "../types";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import api from "../config/api";
 import toast from "react-hot-toast";
 
@@ -20,21 +21,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({children}: {children: ReactNode}){
 
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setloading] = useState(true);
-
-  useEffect(() => {
+  const [user, setUser] = useState<User | null>(() => {
     const savedToken = localStorage.getItem("auth_token");
     const savedUser = localStorage.getItem("auth_user");
-
-    if(savedToken && savedUser){
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser))
-    }
-
-    setloading(false);
-  }, []);
+    return savedToken && savedUser ? (JSON.parse(savedUser) as User) : null;
+  });
+  const [token, setToken] = useState<string | null>(() => {
+    const savedToken = localStorage.getItem("auth_token");
+    const savedUser = localStorage.getItem("auth_user");
+    return savedToken && savedUser ? savedToken : null;
+  });
+  const [loading] = useState(false);
 
   const login = async(email: string, password: string) => {
     try{
@@ -50,8 +47,13 @@ export function AuthProvider({children}: {children: ReactNode}){
       localStorage.setItem("auth_user", JSON.stringify(data.user));
       toast.success("Login successful");
       navigate("/");
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || error?.message);
+    }catch(error: unknown){
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Login failed";
+      toast.error(message);
     }
   }
 
@@ -70,8 +72,13 @@ export function AuthProvider({children}: {children: ReactNode}){
       localStorage.setItem("auth_user", JSON.stringify(data.user));
       toast.success("Registration successful");
       navigate("/");
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || error?.message);
+    }catch(error: unknown){
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Registration failed";
+      toast.error(message);
     }
   }
 
@@ -103,6 +110,11 @@ export function AuthProvider({children}: {children: ReactNode}){
   </AuthContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(){
-
+  const context = useContext(AuthContext);
+  if(!context){
+    throw new Error("useAuth must be used within AuthProvider");
+  }
+  return context;
 }

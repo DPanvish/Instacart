@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import axios from "axios";
 import { Link } from "react-router-dom";
 import {
   BikeIcon,
@@ -15,6 +16,8 @@ import {
   ShieldCheckIcon,
 } from "lucide-react";
 import { heroSectionData } from "../assets/assets";
+import { useAuth } from "../context/AuthContext";
+import toast from "react-hot-toast";
 
 const Login = () => {
   const [isLoginState, setIsLoginState] = useState(true);
@@ -24,12 +27,28 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const {login, register} = useAuth();
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      window.location.href = "/";
-    }, 1000);
+
+    try{
+      if(isLoginState){
+        await login(email, password);
+      }else{
+        await register(name, email, password);
+      }
+    }catch(error: unknown){
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Authentication failed";
+      toast.error(message);
+    }finally{
+      setLoading(false);
+    }
   };
 
   return (
