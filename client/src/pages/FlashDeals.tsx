@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import type { Product } from "../types";
+import { useQuery } from "@tanstack/react-query";
 import { Zap } from "lucide-react";
 import Loading from "../components/Loading";
 import ProductCard from "../components/ProductCard";
@@ -8,23 +9,31 @@ import api from "../config/api";
 import toast from "react-hot-toast";
 
 const FlashDeals = () => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: products = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["flash-deals"],
+    queryFn: async () => {
+      const { data } = await api.get<{ products: Product[] }>(
+        "/products/flash-deals"
+      );
+      return data.products;
+    },
+  });
 
   useEffect(() => {
-    api
-      .get<{ products: Product[] }>("/products/flash-deals")
-      .then((res) => setProducts(res.data.products))
-      .catch((error: unknown) => {
-        const message = axios.isAxiosError(error)
-          ? error.response?.data?.message || error.message
-          : error instanceof Error
-          ? error.message
-          : "Failed to load flash deals";
-        toast.error(message);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    if (isError) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to load flash deals";
+      toast.error(message);
+    }
+  }, [isError, error]);
 
   return (
     <div className="min-h-screen bg-[#fbf9f5]">

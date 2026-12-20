@@ -1,27 +1,38 @@
 import type { Product } from "../../types";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon } from "lucide-react";
 import ProductCard from "../ProductCard";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import axios from "axios";
 import api from "../../config/api";
 import toast from "react-hot-toast";
 
 const PopularProducts = () => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const {
+    data: products = [],
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["popular-products"],
+    queryFn: async () => {
+      const { data } = await api.get<{ products: Product[] }>(
+        "/products?sort=rating"
+      );
+      return data.products;
+    },
+  });
 
   useEffect(() => {
-    api.get("/products?sort=rating").then(({data}) => {
-      setProducts(data.products);
-    }).catch((error: unknown) => {
+    if (isError) {
       const message = axios.isAxiosError(error)
         ? error.response?.data?.message || error.message
         : error instanceof Error
         ? error.message
         : "Failed to load popular products";
       toast.error(message);
-    })
-  }, [])
+    }
+  }, [isError, error]);
 
   return (
     <section className="py-8 sm:py-12">
