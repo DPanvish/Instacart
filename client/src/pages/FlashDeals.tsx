@@ -1,19 +1,29 @@
 import { useState, useEffect } from "react";
 import type { Product } from "../types";
-import { dummyProducts } from "../assets/assets";
 import { Zap } from "lucide-react";
 import Loading from "../components/Loading";
 import ProductCard from "../components/ProductCard";
+import axios from "axios";
+import api from "../config/api";
+import toast from "react-hot-toast";
 
 const FlashDeals = () => {
-  const [products] = useState<Product[]>(() =>
-    dummyProducts.filter((product) => product.stock > 0)
-  );
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
+    api
+      .get<{ products: Product[] }>("/products/flash-deals")
+      .then((res) => setProducts(res.data.products))
+      .catch((error: unknown) => {
+        const message = axios.isAxiosError(error)
+          ? error.response?.data?.message || error.message
+          : error instanceof Error
+          ? error.message
+          : "Failed to load flash deals";
+        toast.error(message);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   return (

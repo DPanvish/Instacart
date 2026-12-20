@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { categoriesData, dummyProducts } from "../assets/assets";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+import { categoriesData } from "../assets/assets";
 import {
   ChevronDown,
   Home,
@@ -11,11 +13,12 @@ import {
 import ProductCard from "../components/ProductCard";
 import Loading from "../components/Loading";
 import FilterPanel from "../components/FilterPanel";
+import type { Product } from "../types";
+import api from "../config/api";
+import toast from "react-hot-toast";
 
 const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [totalPages] = useState(1);
-  const [loading] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const category = searchParams.get("category") || "";
@@ -25,11 +28,64 @@ const Products = () => {
   const minPrice = searchParams.get("minPrice") || "";
   const maxPrice = searchParams.get("maxPrice") || "";
 
-  const products = useMemo(
-    () =>
-      dummyProducts.filter((p) => p.category === category || category === ""),
-    [category]
-  );
+  const fetchProducts = async () => {
+    const params = new URLSearchParams();
+
+    if (category) {
+      params.set("category", category);
+    }
+
+    if (organic) {
+      params.set("organic", organic);
+    }
+
+    if (sort) {
+      params.set("sort", sort);
+    }
+
+    if (minPrice) {
+      params.set("minPrice", minPrice);
+    }
+
+    if (maxPrice) {
+      params.set("maxPrice", maxPrice);
+    }
+
+    params.set("page", String(page));
+    params.set("limit", "12");
+
+    const { data } = await api.get<{ products: Product[]; pages?: number }>(
+      `/products?${params.toString()}`
+    );
+    return data;
+  };
+
+  const {
+    data,
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: [
+      "products",
+      { category, organic, sort, page, minPrice, maxPrice },
+    ],
+    queryFn: fetchProducts,
+  });
+
+  useEffect(() => {
+    if (isError) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to load products";
+      toast.error(message);
+    }
+  }, [isError, error]);
+
+  const products = data?.products ?? [];
+  const totalPages = data?.pages ?? 1;
 
   const updateFilter = (key: string, value: string) => {
     const newParams = new URLSearchParams(searchParams);

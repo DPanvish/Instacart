@@ -1,8 +1,8 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useCart } from "../context/CartContext";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Product } from "../types";
-import { dummyProducts } from "../assets/assets";
 import Loading from "../components/Loading";
 import {
   ArrowLeftIcon,
@@ -17,13 +17,13 @@ import {
 } from "lucide-react";
 import DummyReviewsSection from "../assets/DummyReviewsSection";
 import ProductCard from "../components/ProductCard";
+import api from "../config/api";
 
 const ProductPage = () => {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
   const { id } = useParams();
   const navigate = useNavigate();
   const { items, addToCart, updateQuantity, removeFromCart } = useCart();
-  const [loading] = useState(false);
   const [quantityState, setQuantityState] = useState<{
     id: string | undefined;
     qty: number;
@@ -32,18 +32,39 @@ const ProductPage = () => {
   const localQuantity = quantityState.id === id ? quantityState.qty : 1;
   const setLocalQuantity = (qty: number) => setQuantityState({ id, qty });
 
-  const product: Product | null = useMemo(
-    () => dummyProducts.find((p) => p.id === id) ?? null,
-    [id]
-  );
-  const relatedProducts: Product[] = useMemo(
-    () => dummyProducts.filter((p) => p.id !== id),
-    [id]
-  );
+  const {
+    data,
+    isLoading: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["product", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data: productData } = await api.get<{ product: Product }>(
+        `/products/${id}`
+      );
+      const { data: relatedData } = await api.get<{ products: Product[] }>(
+        `/products?category=${productData.product.category}`
+      );
+      return {
+        product: productData.product,
+        relatedProducts: relatedData.products.filter((p) => p.id !== id),
+      };
+    },
+  });
+
+  useEffect(() => {
+    if (isError) {
+      navigate("/products");
+    }
+  }, [isError, navigate]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [id]);
+
+  const product = data?.product ?? null;
+  const relatedProducts = data?.relatedProducts ?? [];
 
   if (loading) {
     return <Loading />;

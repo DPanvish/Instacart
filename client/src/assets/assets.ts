@@ -1,5 +1,6 @@
 import { TruckIcon, LeafIcon, ClockIcon, ShieldCheckIcon, MapPinIcon, PhoneIcon, MailIcon } from "lucide-react";
 import { SiFacebook, SiX, SiInstagram } from "@icons-pack/react-simple-icons";
+import type { Product } from "../types";
 import hero_bg from "./hero_bg.jpeg";
 import delivery_truck from "./delivery_truck.svg";
 import fruits_vegetables from "./fruits_vegetables.png";
@@ -110,7 +111,7 @@ export const iconsForLeafpad = {
     destination: "https://cdn-icons-png.flaticon.com/512/684/684908.png",
 };
 
-export const dummyProducts = [];
+export const dummyProducts: Product[] = [];
 
 export const dummyAdminDashboardData = {
     totalOrders: 1,

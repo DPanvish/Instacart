@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRightIcon } from "lucide-react";
 import ProductCard from "../ProductCard";
 import { useEffect, useState } from "react";
+import axios from "axios";
 import api from "../../config/api";
 import toast from "react-hot-toast";
 
@@ -12,8 +13,13 @@ const PopularProducts = () => {
   useEffect(() => {
     api.get("/products?sort=rating").then(({data}) => {
       setProducts(data.products);
-    }).catch((error: any) => {
-      toast.error(error.response.data.message || error?.message);
+    }).catch((error: unknown) => {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to load popular products";
+      toast.error(message);
     })
   }, [])
 
