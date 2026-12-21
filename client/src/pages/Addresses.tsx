@@ -1,4 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import type { Address } from "../types";
 import { MapPinIcon, PlusIcon } from "lucide-react";
 import Loading from "../components/Loading";
@@ -8,11 +10,19 @@ import { useAuth } from "../context/AuthContext";
 import api from "../config/api";
 import toast from "react-hot-toast";
 
-const Addresses = () => {
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
-  const {updateUser} = useAuth()
-  const [addresses, setAddresses] = useState<Address[]>([]);
-  const [loading, setLoading] = useState(true);
+const Addresses = () => {
+  const { updateUser } = useAuth();
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -37,9 +47,9 @@ const Addresses = () => {
     setEditingId(null);
   };
 
-  const getLocation = (retries = 3): Promise<{lat: Number; lng: number}> => {
+  const getLocation = (retries = 3): Promise<{ lat: number; lng: number }> => {
     return new Promise((resolve, reject) => {
-      if(!navigator.geolocation){
+      if (!navigator.geolocation) {
         reject(new Error("Geolocation not supported"));
         return;
       }
@@ -50,14 +60,16 @@ const Addresses = () => {
             resolve({
               lat: position.coords.latitude,
               lng: position.coords.longitude,
-            })
+            });
           },
-          (error: any) => {
-            if(retries > 0){
+          (error: GeolocationPositionError) => {
+            if (retries > 0) {
               retries--;
               setTimeout(attempt, 1000);
-            }else{
-              reject(new Error(error.message || "Failed to get location after retries"))
+            } else {
+              reject(
+                new Error(error.message || "Failed to get location after retries")
+              );
             }
           },
           {
@@ -65,34 +77,74 @@ const Addresses = () => {
             timeout: 15000,
             maximumAge: 60000,
           }
-        )
+        );
       };
       attempt();
-    })
-  }
+    });
+  };
+
+  const {
+    data: addresses = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["addresses"],
+    queryFn: async () => {
+      const { data } = await api.get<{ addresses: Address[] }>("/addresses");
+      return data.addresses;
+    },
+  });
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load addresses"));
+    }
+  }, [isError, error]);
+
+  const saveAddressMutation = useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string | null;
+      payload: typeof form & { lat: number; lng: number };
+    }) => {
+      if (id) {
+        const { data } = await api.put<{ addresses: Address[] }>(
+          `/addresses/${id}`,
+          payload
+        );
+        return { addresses: data.addresses, isEdit: true };
+      }
+      const { data } = await api.post<{ addresses: Address[] }>(
+        "/addresses",
+        payload
+      );
+      return { addresses: data.addresses, isEdit: false };
+    },
+    onSuccess: ({ addresses: updatedAddresses, isEdit }) => {
+      queryClient.setQueryData(["addresses"], updatedAddresses);
+      updateUser({ addresses: updatedAddresses });
+      toast.success(isEdit ? "Address updated!" : "Address added!");
+      resetForm();
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    try{
+    try {
       const coords = await getLocation();
-      const payload = {...form, ...coords};
-
-      if(editingId){
-        const {data} = await api.put(`/address/${editingId}`, payload);
-        setAddresses(data.addresses);
-        updateUser({addresses: data.addresses});
-        toast.success("Address updated!");
-      }else{
-        const {data} = await api.post("/addresses", payload);
-        setAddresses(data.addresses);
-        updateUser({addresses: data.addresses});
-        toast.success("Address added!");
+      const payload = { ...form, ...coords };
+      await saveAddressMutation.mutateAsync({ id: editingId, payload });
+    } catch (err: unknown) {
+      if (!saveAddressMutation.isError) {
+        toast.error(getErrorMessage(err, "Failed"));
       }
-
-      resetForm();
-    }catch(error: any){
-      toast.error(error.response?.data?.message || error.message || "Failed");
     }
   };
 
@@ -108,16 +160,6 @@ const Addresses = () => {
     setEditingId(add.id);
     setShowForm(true);
   };
-
-  useEffect(() => {
-    api.get("/addresses").then(({data}) => {
-      setAddresses(data.addresses);
-    }).catch((error: any) => {
-      toast.error(error.response?.data?.message || error?.message);
-    }).finally(() => {
-      setLoading(false);
-    })
-  }, []);
 
   return (
     <div className="min-h-screen bg-[#fbf9f5] pb-20">
@@ -177,7 +219,6 @@ const Addresses = () => {
                 key={addr.id}
                 addr={addr}
                 onEditHandler={onEditHandler}
-                setAddresses={setAddresses}
               />
             ))}
           </div>
