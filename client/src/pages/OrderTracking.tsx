@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Order } from "../types";
-import { dummyDashboardOrdersData } from "../assets/assets";
 import Loading from "../components/Loading";
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon, ShoppingBagIcon } from "lucide-react";
 import OrderOTP from "../components/OrderTracking/OrderOTP";
@@ -13,43 +13,59 @@ const OrderTracking = () => {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
   const { id } = useParams();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
+  const queryClient = useQueryClient();
+
+  const {
+    data: order = null,
+    isLoading: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["order", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data } = await api.get<{ order: Order }>(`/orders/${id}`);
+      return data.order;
+    },
+  });
 
   useEffect(() => {
-    api.get(`/orders/${id}`).then((res) => setOrder(res.data.order)).catch(() => navigate("/orders")).finally(() => setLoading(false));
-  }, [id, navigate]);
+    if (isError) {
+      navigate("/orders");
+    }
+  }, [isError, navigate]);
 
-  // live location every 10 seconds
+  const shouldPollLocation = Boolean(
+    order && !["Delivered", "Cancelled", "Placed"].includes(order.status)
+  );
+
+  const { data: locationData } = useQuery({
+    queryKey: ["order-location", id],
+    enabled: shouldPollLocation,
+    refetchInterval: 10000,
+    queryFn: async () => {
+      const { data } = await api.get<{
+        liveLocation?: { lat: number; lng: number; updatedAt?: string };
+        status?: string;
+      }>(`/orders/${id}/location`);
+      return data;
+    },
+  });
+
   useEffect(() => {
-    if(!order || ["Delivered", "Cancelled", "Placed"].includes(order.status)){
-      return;
+    if (locationData?.status && order && locationData.status !== order.status) {
+      queryClient.invalidateQueries({ queryKey: ["order", id] });
     }
+  }, [locationData?.status, order, id, queryClient]);
 
-    const fetchLocation = async() => {
-      try{
-        const {data} = await api.get(`/orders/${id}/location`);
-
-        if(data.liveLocation?.lat && data.liveLocation?.lng && data.liveLocation.updatedAt){
-          setLiveLocation({
-            lat: data.loveLocation.lat,
-            lng: data.liveLocation.lng
-          });
+  const liveLocation =
+    locationData?.liveLocation?.lat &&
+    locationData?.liveLocation?.lng &&
+    locationData.liveLocation.updatedAt
+      ? {
+          lat: locationData.liveLocation.lat,
+          lng: locationData.liveLocation.lng,
         }
-
-        if(data.status && data.status !== order.status){
-          setOrder((prev) => prev ? {...prev, status: data.status} : prev);
-        }
-      }catch{
-
-      }
-    }
-
-    fetchLocation();
-    const interval = setInterval(fetchLocation, 10000);
-    return () => clearInterval(interval);
-  }, [id, order?.status]);
+      : null;
 
   if (loading) {
     return <Loading />;

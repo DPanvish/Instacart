@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { useCart } from "../context/CartContext";
 import { useState } from "react";
 import type { Address } from "../types";
@@ -19,23 +21,41 @@ import { useAuth } from "../context/AuthContext";
 
 const CheckOut = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
 
   const { items, cartTotal, clearCart } = useCart();
   const { user } = useAuth();
 
   const [step, setStep] = useState("address");
-  const [loading, setLoading] = useState(false);
-  const [address, setAddress] = useState<Address>({
-    id: "",
-    label: "Home",
-    address: "",
-    city: "",
-    state: "",
-    zip: "",
-    isDefault: false,
-    lat: 0,
-    lng: 0,
+  const [address, setAddress] = useState<Address>(() => {
+    if (user?.addresses?.length) {
+      const defaultAddr =
+        user.addresses.find((a) => a.isDefault) || user.addresses[0];
+      return {
+        id: defaultAddr.id,
+        label: defaultAddr.label,
+        address: defaultAddr.address,
+        city: defaultAddr.city,
+        state: defaultAddr.state,
+        zip: defaultAddr.zip,
+        isDefault: defaultAddr.isDefault,
+        lat: defaultAddr.lat,
+        lng: defaultAddr.lng,
+      };
+    }
+
+    return {
+      id: "",
+      label: "Home",
+      address: "",
+      city: "",
+      state: "",
+      zip: "",
+      isDefault: false,
+      lat: 0,
+      lng: 0,
+    };
   });
   const [paymentMethod, setPaymentMethod] = useState("card");
 
@@ -49,55 +69,51 @@ const CheckOut = () => {
     { key: "review", label: "Review", icon: CheckIcon },
   ];
 
-  const handlePlaceOrder = async () => {
-    setLoading(true);
-
-    try{
+  const placeOrderMutation = useMutation({
+    mutationFn: async () => {
       const orderData = {
         items: items.map((item) => ({
           product: item.product.id,
           quantity: item.quantity,
         })),
         shippingAddress: address,
-        paymentMethod
-      }
-
-      const {data} = await api.post("/orders", orderData);
-      console.log(data);
-
-      if(data.url){
+        paymentMethod,
+      };
+      const { data } = await api.post<{ url?: string; order: { id: string } }>(
+        "/orders",
+        orderData
+      );
+      return data;
+    },
+    onSuccess: (data) => {
+      if (data.url) {
         window.location.href = data.url;
         return;
       }
 
       clearCart();
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       toast.success("Order placed successfully!");
       navigate(`/orders/${data.order.id}`);
-    }catch(error: any){
-      toast.error(error.response?.data?.message || error.message);
-    }finally{
-      setLoading(false);
+    },
+    onError: (error: unknown) => {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to place order";
+      toast.error(message);
+    },
+    onSettled: () => {
       scrollTo(0, 0);
-    }
-  };
-
-  useState(() => {
-    if (user?.addresses?.length) {
-      const defaultAddr =
-        user.addresses.find((a) => a.isDefault) || user.addresses[0];
-      setAddress({
-        id: defaultAddr?.id,
-        label: defaultAddr?.label,
-        address: defaultAddr?.address,
-        city: defaultAddr?.city,
-        state: defaultAddr?.state,
-        zip: defaultAddr?.zip,
-        isDefault: defaultAddr?.isDefault,
-        lat: defaultAddr?.lat,
-        lng: defaultAddr?.lng,
-      });
-    }
+    },
   });
+
+  const loading = placeOrderMutation.isPending;
+
+  const handlePlaceOrder = () => {
+    placeOrderMutation.mutate();
+  };
 
   if (items.length == 0) {
     return (
