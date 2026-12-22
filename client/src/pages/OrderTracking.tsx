@@ -1,26 +1,71 @@
-import { useMemo, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Order } from "../types";
-import { dummyDashboardOrdersData } from "../assets/assets";
 import Loading from "../components/Loading";
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon, ShoppingBagIcon } from "lucide-react";
 import OrderOTP from "../components/OrderTracking/OrderOTP";
 import LiveMap from "../components/OrderTracking/LiveMap";
 import OrderTimeLine from "../components/OrderTracking/OrderTimeLine";
+import api from "../config/api";
 
 const OrderTracking = () => {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
   const { id } = useParams();
   const navigate = useNavigate();
-  const [loading] = useState(false);
-  const [liveLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const queryClient = useQueryClient();
 
-  const order: Order | null = useMemo(
-    () =>
-      (dummyDashboardOrdersData.find((o) => o.id === id) as unknown as Order) ??
-      null,
-    [id]
+  const {
+    data: order = null,
+    isLoading: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["order", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data } = await api.get<{ order: Order }>(`/orders/${id}`);
+      return data.order;
+    },
+  });
+
+  useEffect(() => {
+    if (isError) {
+      navigate("/orders");
+    }
+  }, [isError, navigate]);
+
+  const shouldPollLocation = Boolean(
+    order && !["Delivered", "Cancelled", "Placed"].includes(order.status)
   );
+
+  const { data: locationData } = useQuery({
+    queryKey: ["order-location", id],
+    enabled: shouldPollLocation,
+    refetchInterval: 10000,
+    queryFn: async () => {
+      const { data } = await api.get<{
+        liveLocation?: { lat: number; lng: number; updatedAt?: string };
+        status?: string;
+      }>(`/orders/${id}/location`);
+      return data;
+    },
+  });
+
+  useEffect(() => {
+    if (locationData?.status && order && locationData.status !== order.status) {
+      queryClient.invalidateQueries({ queryKey: ["order", id] });
+    }
+  }, [locationData?.status, order, id, queryClient]);
+
+  const liveLocation =
+    locationData?.liveLocation?.lat &&
+    locationData?.liveLocation?.lng &&
+    locationData.liveLocation.updatedAt
+      ? {
+          lat: locationData.liveLocation.lat,
+          lng: locationData.liveLocation.lng,
+        }
+      : null;
 
   if (loading) {
     return <Loading />;

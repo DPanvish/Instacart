@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
 import type { Order } from "../types";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { dummyDashboardOrdersData, statusColors } from "../assets/assets";
+import { statusColors } from "../assets/assets";
 import Loading from "../components/Loading";
 import { CalendarIcon, ChevronRightIcon, PackageIcon } from "lucide-react";
+import api from "../config/api";
+import toast from "react-hot-toast";
 
 const MyOrders = () => {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
   const [searchParams, setSearchParams] = useSearchParams();
-  const shouldClearCart = Boolean(searchParams.get("clearCart"));
-  const [orders, setOrders] = useState<Order[]>(() =>
-    shouldClearCart ? [] : (dummyDashboardOrdersData as unknown as Order[])
-  );
   const [activeTab, setActiveTab] = useState("all");
-  const [loading, setLoading] = useState(shouldClearCart);
 
   const tabs = ["All", "Placed", "Out for Delivery", "Delivered"];
 
@@ -27,14 +26,33 @@ const MyOrders = () => {
     }
   }, [clearCart, searchParams, setSearchParams]);
 
+  const {
+    data: orders = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["orders", activeTab.toLowerCase()],
+    queryFn: async () => {
+      const params =
+        activeTab.toLowerCase() !== "all"
+          ? `?status=${encodeURIComponent(activeTab)}`
+          : "";
+      const { data } = await api.get<{ orders: Order[] }>(`/orders${params}`);
+      return data.orders;
+    },
+  });
+
   useEffect(() => {
-    if (!loading) return;
-    const timer = setTimeout(() => {
-      setOrders(dummyDashboardOrdersData as unknown as Order[]);
-      setLoading(false);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [loading]);
+    if (isError) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to load orders";
+      toast.error(message);
+    }
+  }, [isError, error]);
 
   return (
     <div className="min-h-screen bg-[#fbf9f5] pb-20">
@@ -58,7 +76,7 @@ const MyOrders = () => {
                 onClick={() => setActiveTab(tab)}
                 className={`order-tab-btn ${isActive ? "active" : "inactive"}`}
               >
-                {tab === "all" ? "All Orders" : tab}
+                {tab.toLowerCase() === "all" ? "All Orders" : tab}
               </button>
             );
           })}
