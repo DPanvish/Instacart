@@ -19,7 +19,28 @@ export const getAddresses = async (req: Request, res: Response) => {
 export const addAddress = async (req: Request, res: Response) => {
   const {label, address, city, state, zip, isDefault, lat, lng} = req.body;
 
-  if(lat == null || lng == null){
+  const trimmedLabel = typeof label === "string" ? label.trim() : "";
+  const trimmedAddress = typeof address === "string" ? address.trim() : "";
+  const trimmedCity = typeof city === "string" ? city.trim() : "";
+  const trimmedState = typeof state === "string" ? state.trim() : "";
+  const trimmedZip = typeof zip === "string" ? zip.trim() : "";
+
+  if (!trimmedLabel || trimmedLabel.length < 2) {
+    return res.status(400).json({message: "Label must be at least 2 characters."});
+  }
+  if (!trimmedAddress || trimmedAddress.length < 5) {
+    return res.status(400).json({message: "Street address must be at least 5 characters."});
+  }
+  if (!trimmedCity || trimmedCity.length < 2) {
+    return res.status(400).json({message: "City must be at least 2 characters."});
+  }
+  if (!trimmedState || trimmedState.length < 2) {
+    return res.status(400).json({message: "State must be at least 2 characters."});
+  }
+  if (!/^[A-Za-z0-9\s-]{4,10}$/.test(trimmedZip)) {
+    return res.status(400).json({message: "Valid zip/postal code is required."});
+  }
+  if(lat == null || lng == null || Number.isNaN(Number(lat)) || Number.isNaN(Number(lng))){
     return res.status(400).json({message: "Location coordinates are required. Please allow location access."});
   }
 
@@ -43,12 +64,12 @@ export const addAddress = async (req: Request, res: Response) => {
   await prisma.address.create({
     data: {
       userId: req.user!.id,
-      label,
-      address,
-      city,
-      state,
-      zip,
-      isDefault: makeDefault,
+      label: trimmedLabel,
+      address: trimmedAddress,
+      city: trimmedCity,
+      state: trimmedState,
+      zip: trimmedZip,
+      isDefault: Boolean(makeDefault),
       lat: Number(lat),
       lng: Number(lng)
     }

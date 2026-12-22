@@ -33,6 +33,9 @@ const Addresses = () => {
     zip: "",
     isDefault: false,
   });
+  const [formErrors, setFormErrors] = useState<
+    Partial<Record<keyof typeof form, string>>
+  >({});
 
   const resetForm = () => {
     setForm({
@@ -43,8 +46,47 @@ const Addresses = () => {
       zip: "",
       isDefault: false,
     });
+    setFormErrors({});
     setShowForm(false);
     setEditingId(null);
+  };
+
+  const clearFieldError = (field: keyof typeof form) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateForm = () => {
+    const errors: Partial<Record<keyof typeof form, string>> = {};
+    const label = form.label.trim();
+    const address = form.address.trim();
+    const city = form.city.trim();
+    const state = form.state.trim();
+    const zip = form.zip.trim();
+
+    if (!label) errors.label = "Label is required";
+    else if (label.length < 2) errors.label = "Label must be at least 2 characters";
+
+    if (!address) errors.address = "Street address is required";
+    else if (address.length < 5)
+      errors.address = "Enter a valid street address (min 5 characters)";
+
+    if (!city) errors.city = "City is required";
+    else if (city.length < 2) errors.city = "Enter a valid city name";
+
+    if (!state) errors.state = "State is required";
+    else if (state.length < 2) errors.state = "Enter a valid state";
+
+    if (!zip) errors.zip = "Zip code is required";
+    else if (!/^[A-Za-z0-9\s-]{4,10}$/.test(zip))
+      errors.zip = "Enter a valid zip/postal code (4–10 characters)";
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const getLocation = (retries = 3): Promise<{ lat: number; lng: number }> => {
@@ -137,9 +179,21 @@ const Addresses = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    if (!validateForm()) {
+      return;
+    }
+
     try {
       const coords = await getLocation();
-      const payload = { ...form, ...coords };
+      const payload = {
+        ...form,
+        label: form.label.trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        zip: form.zip.trim(),
+        ...coords,
+      };
       await saveAddressMutation.mutateAsync({ id: editingId, payload });
     } catch (err: unknown) {
       if (!saveAddressMutation.isError) {
@@ -194,6 +248,9 @@ const Addresses = () => {
             form={form}
             setForm={setForm}
             editingId={editingId}
+            errors={formErrors}
+            clearFieldError={clearFieldError}
+            saving={saveAddressMutation.isPending}
           />
         )}
 
