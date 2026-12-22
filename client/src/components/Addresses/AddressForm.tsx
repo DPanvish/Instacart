@@ -16,6 +16,9 @@ interface AddressFormProps {
   form: AddressFormState;
   setForm: Dispatch<SetStateAction<AddressFormState>>;
   editingId: string | null;
+  errors?: Partial<Record<keyof AddressFormState, string>>;
+  clearFieldError?: (field: keyof AddressFormState) => void;
+  saving?: boolean;
 }
 
 const AddressForm = ({
@@ -24,6 +27,9 @@ const AddressForm = ({
   form,
   setForm,
   editingId,
+  errors = {},
+  clearFieldError,
+  saving = false,
 }: AddressFormProps) => {
   return (
     <>
@@ -33,6 +39,7 @@ const AddressForm = ({
         <form
           onClick={(e) => e.stopPropagation()}
           onSubmit={handleSubmit}
+          noValidate
           className="address-modal animate-fade-in"
         >
           {/* Modal Header */}
@@ -63,11 +70,17 @@ const AddressForm = ({
               <input
                 type="text"
                 placeholder="Home, Work, etc."
-                required
-                className="grocery-input"
+                maxLength={30}
+                className={`grocery-input ${errors.label ? "!border-red-500" : ""}`}
                 value={form.label}
-                onChange={(e) => setForm({ ...form, label: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, label: e.target.value });
+                  clearFieldError?.("label");
+                }}
               />
+              {errors.label && (
+                <p className="text-xs text-red-600 mt-1">{errors.label}</p>
+              )}
             </div>
 
             <div>
@@ -75,11 +88,17 @@ const AddressForm = ({
               <input
                 type="text"
                 placeholder="123 Main Street"
-                required
-                className="grocery-input"
+                maxLength={200}
+                className={`grocery-input ${errors.address ? "!border-red-500" : ""}`}
                 value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, address: e.target.value });
+                  clearFieldError?.("address");
+                }}
               />
+              {errors.address && (
+                <p className="text-xs text-red-600 mt-1">{errors.address}</p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -88,11 +107,17 @@ const AddressForm = ({
                 <input
                   type="text"
                   placeholder="New York"
-                  required
-                  className="grocery-input"
+                  maxLength={60}
+                  className={`grocery-input ${errors.city ? "!border-red-500" : ""}`}
                   value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, city: e.target.value });
+                    clearFieldError?.("city");
+                  }}
                 />
+                {errors.city && (
+                  <p className="text-xs text-red-600 mt-1">{errors.city}</p>
+                )}
               </div>
 
               <div>
@@ -100,11 +125,17 @@ const AddressForm = ({
                 <input
                   type="text"
                   placeholder="NY"
-                  required
-                  className="grocery-input"
+                  maxLength={60}
+                  className={`grocery-input ${errors.state ? "!border-red-500" : ""}`}
                   value={form.state}
-                  onChange={(e) => setForm({ ...form, state: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, state: e.target.value });
+                    clearFieldError?.("state");
+                  }}
                 />
+                {errors.state && (
+                  <p className="text-xs text-red-600 mt-1">{errors.state}</p>
+                )}
               </div>
             </div>
 
@@ -114,11 +145,17 @@ const AddressForm = ({
                 <input
                   type="text"
                   placeholder="10001"
-                  required
-                  className="grocery-input"
+                  maxLength={10}
+                  className={`grocery-input ${errors.zip ? "!border-red-500" : ""}`}
                   value={form.zip}
-                  onChange={(e) => setForm({ ...form, zip: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, zip: e.target.value });
+                    clearFieldError?.("zip");
+                  }}
                 />
+                {errors.zip && (
+                  <p className="text-xs text-red-600 mt-1">{errors.zip}</p>
+                )}
               </div>
 
               <div className="pb-2.5">
@@ -139,8 +176,16 @@ const AddressForm = ({
             </div>
           </div>
 
-          <button type="submit" className="btn-primary w-full mt-6">
-            {editingId ? "Update Address" : "Save Address"}
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-primary w-full mt-6 disabled:opacity-60"
+          >
+            {saving
+              ? "Saving..."
+              : editingId
+              ? "Update Address"
+              : "Save Address"}
           </button>
         </form>
       </div>
