@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import type { Order } from "../types";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { dummyDashboardOrdersData, statusColors } from "../assets/assets";
+import { statusColors } from "../assets/assets";
 import Loading from "../components/Loading";
 import { CalendarIcon, ChevronRightIcon, PackageIcon } from "lucide-react";
+import api from "../config/api";
+import toast from "react-hot-toast";
 
 const MyOrders = () => {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
   const [searchParams, setSearchParams] = useSearchParams();
   const shouldClearCart = Boolean(searchParams.get("clearCart"));
-  const [orders, setOrders] = useState<Order[]>(() =>
-    shouldClearCart ? [] : (dummyDashboardOrdersData as unknown as Order[])
-  );
+  const [orders, setOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState("all");
   const [loading, setLoading] = useState(shouldClearCart);
 
@@ -20,17 +20,36 @@ const MyOrders = () => {
 
   const { clearCart } = useCart();
 
+  const fetchOrders = async() => {
+    setLoading(true);
+
+    try{
+      const params = activeTab !== "all" ? `?status=${activeTab}` : "";
+      const {data} = await api.get(`/orders${params}`);
+      setOrders(data.orders);
+    }catch(error: any){
+      toast.error(error.responses?.data?.message || error?.message);
+    }finally{
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (searchParams.get("clearCart")) {
       clearCart();
       setSearchParams({});
+
+      setTimeout(() => {
+        fetchOrders()
+      }, 2000);
+    }else{
+      fetchOrders();
     }
-  }, [clearCart, searchParams, setSearchParams]);
+  }, [clearCart, searchParams, setSearchParams, activeTab]);
 
   useEffect(() => {
     if (!loading) return;
     const timer = setTimeout(() => {
-      setOrders(dummyDashboardOrdersData as unknown as Order[]);
       setLoading(false);
     }, 2000);
     return () => clearTimeout(timer);
