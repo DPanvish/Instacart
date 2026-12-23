@@ -1,15 +1,25 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { PlusIcon, XIcon, TruckIcon, PhoneIcon, MailIcon } from "lucide-react";
 import type { DeliveryPartner } from "../../types";
 import api from "../../config/api";
 import toast from "react-hot-toast";
 import Loading from "../../components/Loading";
 
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export default function AdminDeliveryPartners() {
-  const [partners, setPartners] = useState<DeliveryPartner[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -18,46 +28,77 @@ export default function AdminDeliveryPartners() {
     vehicleType: "bike",
   });
 
-  const fetchPartners = async() => {
-    try{
-      const {data} = await api.get("/admin/delivery-partners");
-      setPartners(data.partners);
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || "Failed");
-    }finally{
-      setLoading(false);
-    }
-  }
+  const {
+    data: partners = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-delivery-partners"],
+    queryFn: async () => {
+      const { data } = await api.get<{ partners: DeliveryPartner[] }>(
+        "/admin/delivery-partners"
+      );
+      return data.partners;
+    },
+  });
 
   useEffect(() => {
-    fetchPartners();
-  }, []);
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed"));
+    }
+  }, [isError, error]);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-
-    try{
-      await api.post("/admin/delivery-partners", form);
+  const createPartnerMutation = useMutation({
+    mutationFn: async (payload: typeof form) => {
+      await api.post("/admin/delivery-partners", payload);
+    },
+    onSuccess: () => {
       toast.success("Partner onboarded successfully!");
       setShowForm(false);
-      setForm({name: "", email: "", password: "", phone: "", vehicleType: "bike"});
-      fetchPartners();
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || "Failed");
-    }finally{
-      setSaving(false);
-    }
+      setForm({
+        name: "",
+        email: "",
+        password: "",
+        phone: "",
+        vehicleType: "bike",
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-delivery-partners"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({
+      id,
+      isActive,
+    }: {
+      id: string;
+      isActive: boolean;
+    }) => {
+      await api.put(`/admin/delivery-partners/${id}`, { isActive: !isActive });
+      return isActive;
+    },
+    onSuccess: (wasActive) => {
+      toast.success(wasActive ? "Partner deactivated" : "Partner activated");
+      queryClient.invalidateQueries({ queryKey: ["admin-delivery-partners"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const saving = createPartnerMutation.isPending;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    createPartnerMutation.mutate(form);
   };
 
-  const toggleActive = async (id: string, isActive: boolean) => {
-    try{
-      await api.put(`/admin/delivery-partners/${id}`, {isActive: !isActive});
-      toast.success(isActive ? "Partner deactivated" : "Partner activated");
-      fetchPartners();
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || "Failed");
-    }
+  const toggleActive = (id: string, isActive: boolean) => {
+    toggleActiveMutation.mutate({ id, isActive });
   };
 
   if (loading) return <Loading />;

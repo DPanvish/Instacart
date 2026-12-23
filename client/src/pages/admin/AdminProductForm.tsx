@@ -1,102 +1,154 @@
-import { type FormEvent, useState, useEffect } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { ArrowLeftIcon } from "lucide-react";
-import { categoriesData, dummyProducts } from "../../assets/assets";
+import { categoriesData } from "../../assets/assets";
+import type { Product } from "../../types";
 import Loading from "../../components/Loading";
 import api from "../../config/api";
 import toast from "react-hot-toast";
 
+interface ProductFormState {
+  name: string;
+  description: string;
+  price: string;
+  originalPrice: string;
+  image: string;
+  category: string;
+  unit: string;
+  stock: string;
+  isOrganic: boolean;
+}
+
+const emptyFormData: ProductFormState = {
+  name: "",
+  description: "",
+  price: "",
+  originalPrice: "",
+  image: "",
+  category: "",
+  unit: "",
+  stock: "",
+  isOrganic: false,
+};
+
 export default function AdminProductForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isEdit = Boolean(id);
 
-  const [loading, setLoading] = useState(isEdit);
-  const [saving, setSaving] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [draft, setDraft] = useState<Partial<ProductFormState>>({});
 
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    price: "",
-    originalPrice: "",
-    image: "",
-    category: "",
-    unit: "",
-    stock: "",
-    isOrganic: false,
+  const {
+    data: product,
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["product", id],
+    enabled: isEdit,
+    queryFn: async () => {
+      const { data } = await api.get<{ product: Product }>(`/products/${id}`);
+      return data.product;
+    },
   });
 
   useEffect(() => {
-    const fetchData = async () => {
-      try{
-        if (isEdit) {
-          const {data: prodData} = await api.get(`/products/${id}`);
-          const p = prodData.product;
+    if (isError) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to load data";
+      toast.error(message);
+    }
+  }, [isError, error]);
 
-          setFormData({
-            name: p.name,
-            description: p.description,
-            price: p.price.toString(),
-            originalPrice: p.originalPrice ? p.orginalPrice.toString() : "",
-            image: p.image,
-            category: p.category,
-            unit: p.unit,
-            stock: p.stock.toString(),
-            isOrganic: p.isOrganic,
-          });
-        }
-      }catch(error: any){
-        toast.error(error.response?.data?.message || "Failed to load data");
-      }finally{
-        setLoading(false);
-      }
+  const baseFormData: ProductFormState = useMemo(() => {
+    if (!isEdit || !product) return emptyFormData;
+    return {
+      name: product.name,
+      description: product.description ?? "",
+      price: product.price.toString(),
+      originalPrice: product.originalPrice ? product.originalPrice.toString() : "",
+      image: product.image,
+      category: product.category,
+      unit: product.unit ?? "",
+      stock: product.stock != null ? product.stock.toString() : "",
+      isOrganic: Boolean(product.isOrganic),
     };
-    fetchData();
-  }, [id, isEdit]);
+  }, [isEdit, product]);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
+  const formData: ProductFormState = { ...baseFormData, ...draft };
 
-    try{
+  const setFormData = (next: ProductFormState) => {
+    setDraft(next);
+  };
+
+  const saveProductMutation = useMutation({
+    mutationFn: async () => {
       let finalImageUrl = formData.image;
 
-      if(imageFile){
+      if (imageFile) {
         const formDataUpload = new FormData();
         formDataUpload.append("image", imageFile);
-        const {data} = await api.post("/upload", formDataUpload);
+        const { data } = await api.post<{ url: string }>(
+          "/upload",
+          formDataUpload
+        );
         finalImageUrl = data.url;
       }
 
-      if(!finalImageUrl){
-        toast.error("Please upload a product image");
-        setSaving(false);
-        return;
+      if (!finalImageUrl) {
+        throw new Error("Please upload a product image");
       }
 
       const payload = {
         ...formData,
         image: finalImageUrl,
         price: Number(formData.price),
-        originalPrice: formData.originalPrice ? Number(formData.originalPrice) : 0,
+        originalPrice: formData.originalPrice
+          ? Number(formData.originalPrice)
+          : 0,
         stock: Number(formData.stock),
-      }
+      };
 
-      if(isEdit){
+      if (isEdit) {
         await api.put(`/products/${id}`, payload);
-        toast.success("Product updated successfully");
-      }else{
+      } else {
         await api.post("/products", payload);
-        toast.success("Product created successfully");
       }
-
+    },
+    onSuccess: () => {
+      toast.success(
+        isEdit ? "Product updated successfully" : "Product created successfully"
+      );
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      if (id) {
+        queryClient.invalidateQueries({ queryKey: ["product", id] });
+      }
       navigate("/admin/products");
-    }catch(error: any){
-      toast.error(error.response?.data?.message || "Failed to save product");
-    }finally{
-      setSaving(false);
-    }
+    },
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? err.response?.data?.message || err.message
+        : err instanceof Error
+        ? err.message
+        : "Failed to save product";
+      toast.error(message);
+    },
+  });
+
+  const saving = saveProductMutation.isPending;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    saveProductMutation.mutate();
   };
 
   return (

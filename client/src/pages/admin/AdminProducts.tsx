@@ -1,44 +1,71 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { PlusIcon, EditIcon, XIcon } from "lucide-react";
 import type { Product } from "../../types";
 import Loading from "../../components/Loading";
 import api from "../../config/api";
 import toast from "react-hot-toast";
 
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export default function AdminProducts() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+  const queryClient = useQueryClient();
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchProducts = async() => {
-    try{
-      const {data} = await api.get("/products");
-      setProducts(data.products);
-    }catch(error: any){
-      toast.error(error.response?.data?.message || error?.message);
-    }finally{
-      setLoading(false);
-    }
-  }
+  const {
+    data: products = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: async () => {
+      const { data } = await api.get<{ products: Product[] }>("/products");
+      return data.products;
+    },
+  });
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load products"));
+    }
+  }, [isError, error]);
 
-  const handleMarkOutOfStock = async (id: string, name: string) => {
-    if (!window.confirm(`Are you sure you want to mark "${name}" as out of stock?`)){
+  const markOutOfStockMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/products/${id}`);
+    },
+    onSuccess: () => {
+      toast.success("Product marked as out of stock");
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to update product"));
+    },
+  });
+
+  const handleMarkOutOfStock = (id: string, name: string) => {
+    if (
+      !window.confirm(
+        `Are you sure you want to mark "${name}" as out of stock?`
+      )
+    ) {
       return;
     }
 
-    try{
-      await api.delete(`/products/${id}`);
-      toast.success("Product marked as out of stock");
-      fetchProducts();
-    }catch(error: any){
-      toast.error(error.response?.data?.message || "Failed to update product");
-    }
+    markOutOfStockMutation.mutate(id);
   };
 
   if (loading) return <Loading />;

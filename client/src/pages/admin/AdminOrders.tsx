@@ -1,66 +1,113 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { TruckIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import type { DeliveryPartner, Order } from "../../types";
 import Loading from "../../components/Loading";
 import api from "../../config/api";
 
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export default function AdminOrders() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+  const queryClient = useQueryClient();
 
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [partners, setPartners] = useState<DeliveryPartner[]>([]);
-  const [loading, setLoading] = useState(true);
   const [assignModal, setAssignModal] = useState<string | null>(null);
   const [selectedPartner, setSelectedPartner] = useState("");
 
-  const fetchOrders = async() => {
-    try{
-      const {data} = await api.get("/orders/all");
-      setOrders(data.orders);
-    }catch(error: any){
-      toast.error(error.response?.data?.message || "Failed to load orders");
-    }finally{
-      setLoading(false);
-    }
-  }
-
-  const fetchPartners = async() => {
-    try{
-      const {data} = await api.get("/admin/delivery-partners");
-      setPartners(data.partners.filter((p: DeliveryPartner) => p.isActive));
-    }catch{}
-  }
+  const {
+    data: orders = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: async () => {
+      const { data } = await api.get<{ orders: Order[] }>("/orders/all");
+      return data.orders;
+    },
+  });
 
   useEffect(() => {
-    fetchOrders();
-    fetchPartners();
-  }, []);
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load orders"));
+    }
+  }, [isError, error]);
 
-  const handleStatusChange = async (id: string, newStatus: string) => {
-    try{
-      await api.put(`/orders/${id}/status`, {status: newStatus});
+  const { data: partners = [] } = useQuery({
+    queryKey: ["admin-delivery-partners", "active"],
+    queryFn: async () => {
+      const { data } = await api.get<{ partners: DeliveryPartner[] }>(
+        "/admin/delivery-partners"
+      );
+      return data.partners.filter((p) => p.isActive);
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: string;
+    }) => {
+      await api.put(`/orders/${id}/status`, { status });
+    },
+    onSuccess: () => {
       toast.success("Order status updated");
-      fetchOrders();
-    }catch(error: any){
-      toast.error(error.response?.data?.message || "Failed to update status");
-    }
-  };
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to update status"));
+    },
+  });
 
-  const handleAssign = async () => {
-    if (!assignModal || !selectedPartner){
-      return;
-    }
-
-    try{
-      await api.put(`/admin/orders/${assignModal}/assign`, {partnerId: selectedPartner});
+  const assignPartnerMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      partnerId,
+    }: {
+      orderId: string;
+      partnerId: string;
+    }) => {
+      await api.put(`/admin/orders/${orderId}/assign`, { partnerId });
+    },
+    onSuccess: () => {
       toast.success("Delivery partner assigned!");
       setAssignModal(null);
       setSelectedPartner("");
-      fetchOrders();
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || "Failed");
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const handleStatusChange = (id: string, newStatus: string) => {
+    updateStatusMutation.mutate({ id, status: newStatus });
+  };
+
+  const handleAssign = () => {
+    if (!assignModal || !selectedPartner) {
+      return;
     }
+
+    assignPartnerMutation.mutate({
+      orderId: assignModal,
+      partnerId: selectedPartner,
+    });
   };
 
   const statusOptions = [

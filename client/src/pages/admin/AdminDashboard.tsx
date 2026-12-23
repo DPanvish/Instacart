@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   PackageIcon,
   UsersIcon,
@@ -23,12 +23,13 @@ interface Stats {
 export default function AdminDashboard() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
 
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    api.get("/admin/stats").then((res) => setStats(res.data)).catch(() => {}).finally(() => setLoading(false));
-  }, []);
+  const { data: stats = null, isLoading: loading } = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: async () => {
+      const { data } = await api.get<Stats>("/admin/stats");
+      return data;
+    },
+  });
 
   const cards = stats
     ? [
