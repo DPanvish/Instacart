@@ -3,38 +3,64 @@ import { TruckIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import type { DeliveryPartner, Order } from "../../types";
 import Loading from "../../components/Loading";
-import {
-  dummyDashboardOrdersData,
-  dummyDeliveryPartnerData,
-} from "../../assets/assets";
+import api from "../../config/api";
 
 export default function AdminOrders() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
 
-  const [orders] = useState<Order[]>(
-    () => dummyDashboardOrdersData as unknown as Order[]
-  );
-  const [partners] = useState<DeliveryPartner[]>(
-    () => dummyDeliveryPartnerData as unknown as DeliveryPartner[]
-  );
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [partners, setPartners] = useState<DeliveryPartner[]>([]);
   const [loading, setLoading] = useState(true);
   const [assignModal, setAssignModal] = useState<string | null>(null);
   const [selectedPartner, setSelectedPartner] = useState("");
 
+  const fetchOrders = async() => {
+    try{
+      const {data} = await api.get("/orders/all");
+      setOrders(data.orders);
+    }catch(error: any){
+      toast.error(error.response?.data?.message || "Failed to load orders");
+    }finally{
+      setLoading(false);
+    }
+  }
+
+  const fetchPartners = async() => {
+    try{
+      const {data} = await api.get("/admin/delivery-partners");
+      setPartners(data.partners.filter((p: DeliveryPartner) => p.isActive));
+    }catch{}
+  }
+
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
+    fetchOrders();
+    fetchPartners();
   }, []);
 
   const handleStatusChange = async (id: string, newStatus: string) => {
-    console.log(id, newStatus);
+    try{
+      await api.put(`/orders/${id}/status`, {status: newStatus});
+      toast.success("Order status updated");
+      fetchOrders();
+    }catch(error: any){
+      toast.error(error.response?.data?.message || "Failed to update status");
+    }
   };
 
   const handleAssign = async () => {
-    if (!assignModal || !selectedPartner) return;
-    toast.success("Delivery partner assigned!");
-    setAssignModal(null);
-    setSelectedPartner("");
+    if (!assignModal || !selectedPartner){
+      return;
+    }
+
+    try{
+      await api.put(`/admin/orders/${assignModal}/assign`, {partnerId: selectedPartner});
+      toast.success("Delivery partner assigned!");
+      setAssignModal(null);
+      setSelectedPartner("");
+      fetchOrders();
+    }catch(error: any){
+      toast.error(error?.response?.data?.message || "Failed");
+    }
   };
 
   const statusOptions = [

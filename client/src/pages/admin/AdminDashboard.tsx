@@ -8,8 +8,9 @@ import {
   ArrowRightIcon,
 } from "lucide-react";
 import Loading from "../../components/Loading";
-import { dummyAdminDashboardData, statusColors } from "../../assets/assets";
+import { statusColors } from "../../assets/assets";
 import type { Order } from "../../types";
+import api from "../../config/api";
 
 interface Stats {
   totalOrders: number;
@@ -26,11 +27,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setStats(dummyAdminDashboardData as unknown as Stats);
-      setLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
+    api.get("/admin/stats").then((res) => setStats(res.data)).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const cards = stats
