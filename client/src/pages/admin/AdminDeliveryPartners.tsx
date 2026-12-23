@@ -1,16 +1,25 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { PlusIcon, XIcon, TruckIcon, PhoneIcon, MailIcon } from "lucide-react";
 import type { DeliveryPartner } from "../../types";
+import api from "../../config/api";
+import toast from "react-hot-toast";
 import Loading from "../../components/Loading";
-import { dummyDeliveryPartnerData } from "../../assets/assets";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export default function AdminDeliveryPartners() {
-  const [partners] = useState<DeliveryPartner[]>(
-    () => dummyDeliveryPartnerData as unknown as DeliveryPartner[]
-  );
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [saving] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -19,17 +28,77 @@ export default function AdminDeliveryPartners() {
     vehicleType: "bike",
   });
 
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const {
+    data: partners = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-delivery-partners"],
+    queryFn: async () => {
+      const { data } = await api.get<{ partners: DeliveryPartner[] }>(
+        "/admin/delivery-partners"
+      );
+      return data.partners;
+    },
+  });
 
-  const handleSubmit = async (e: FormEvent) => {
+  useEffect(() => {
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed"));
+    }
+  }, [isError, error]);
+
+  const createPartnerMutation = useMutation({
+    mutationFn: async (payload: typeof form) => {
+      await api.post("/admin/delivery-partners", payload);
+    },
+    onSuccess: () => {
+      toast.success("Partner onboarded successfully!");
+      setShowForm(false);
+      setForm({
+        name: "",
+        email: "",
+        password: "",
+        phone: "",
+        vehicleType: "bike",
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-delivery-partners"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({
+      id,
+      isActive,
+    }: {
+      id: string;
+      isActive: boolean;
+    }) => {
+      await api.put(`/admin/delivery-partners/${id}`, { isActive: !isActive });
+      return isActive;
+    },
+    onSuccess: (wasActive) => {
+      toast.success(wasActive ? "Partner deactivated" : "Partner activated");
+      queryClient.invalidateQueries({ queryKey: ["admin-delivery-partners"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const saving = createPartnerMutation.isPending;
+
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    createPartnerMutation.mutate(form);
   };
 
-  const toggleActive = async (id: string, isActive: boolean) => {
-    console.log(id, isActive);
+  const toggleActive = (id: string, isActive: boolean) => {
+    toggleActiveMutation.mutate({ id, isActive });
   };
 
   if (loading) return <Loading />;
