@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   PackageIcon,
   UsersIcon,
@@ -8,8 +8,9 @@ import {
   ArrowRightIcon,
 } from "lucide-react";
 import Loading from "../../components/Loading";
-import { dummyAdminDashboardData, statusColors } from "../../assets/assets";
+import { statusColors } from "../../assets/assets";
 import type { Order } from "../../types";
+import api from "../../config/api";
 
 interface Stats {
   totalOrders: number;
@@ -22,16 +23,13 @@ interface Stats {
 export default function AdminDashboard() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
 
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setStats(dummyAdminDashboardData as unknown as Stats);
-      setLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: stats = null, isLoading: loading } = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: async () => {
+      const { data } = await api.get<Stats>("/admin/stats");
+      return data;
+    },
+  });
 
   const cards = stats
     ? [
