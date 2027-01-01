@@ -1,15 +1,38 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { BikeIcon, LockIcon, MailIcon, TruckIcon } from "lucide-react";
 import { heroSectionData } from "../../assets/assets";
+import api from "../../config/api";
+import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 
 export default function DeliveryLogin() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
+    setLoading(true);
+
+    try{
+      const {data} = await api.post("/delivery/login", {email, password});
+      localStorage.setItem("delivery_partner", JSON.stringify(data.partner));
+      localStorage.setItem("delivery_token", data.token);
+      toast.success("Login successful");
+      navigate("/delivery");
+    }catch(error: any){
+      toast.error(error?.response?.data?.message || error?.message);
+    }finally{
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    if(localStorage.getItem("delivery_token")){
+      navigate("/delivery");
+    }
+  })
 
   return (
     <div className="min-h-screen flex bg-[#fbf9f5]">
