@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import type { Order } from "../types";
 import { Link, useSearchParams } from "react-router-dom";
@@ -18,13 +18,18 @@ const MyOrders = () => {
   const tabs = ["All", "Placed", "Out for Delivery", "Delivered"];
 
   const { clearCart } = useCart();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (searchParams.get("clearCart")) {
       clearCart();
       setSearchParams({});
+      const timer = setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
+      }, 2000);
+      return () => clearTimeout(timer);
     }
-  }, [clearCart, searchParams, setSearchParams]);
+  }, [clearCart, searchParams, setSearchParams, queryClient]);
 
   const {
     data: orders = [],
