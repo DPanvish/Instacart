@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   PackageIcon,
   UsersIcon,
@@ -8,8 +8,9 @@ import {
   ArrowRightIcon,
 } from "lucide-react";
 import Loading from "../../components/Loading";
-import { dummyAdminDashboardData, statusColors } from "../../assets/assets";
+import { statusColors } from "../../assets/assets";
 import type { Order } from "../../types";
+import api from "../../config/api";
 
 interface Stats {
   totalOrders: number;
@@ -22,16 +23,13 @@ interface Stats {
 export default function AdminDashboard() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
 
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setStats(dummyAdminDashboardData as unknown as Stats);
-      setLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: stats = null, isLoading: loading } = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: async () => {
+      const { data } = await api.get<Stats>("/admin/stats");
+      return data;
+    },
+  });
 
   const cards = stats
     ? [
@@ -114,11 +112,11 @@ export default function AdminDashboard() {
               ) : (
                 stats?.recentOrders.map((order) => (
                   <tr
-                    key={order._id}
+                    key={order.id}
                     className="hover:bg-[#fbf9f5] transition-colors"
                   >
                     <td className="px-6 py-4 font-mono text-xs font-bold text-[#0f3822]">
-                      #{order._id.slice(-6).toUpperCase()}
+                      #{order.id.slice(-6).toUpperCase()}
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-semibold text-[#0e1e15]">

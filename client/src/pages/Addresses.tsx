@@ -1,14 +1,28 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import type { Address } from "../types";
-import { dummyAddressData } from "../assets/assets";
 import { MapPinIcon, PlusIcon } from "lucide-react";
 import Loading from "../components/Loading";
 import AddressCard from "../components/Addresses/AddressCard";
 import AddressForm from "../components/Addresses/AddressForm";
+import { useAuth } from "../context/AuthContext";
+import api from "../config/api";
+import toast from "react-hot-toast";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
 const Addresses = () => {
-  const [addresses, setAddresses] = useState<Address[]>(dummyAddressData);
-  const [loading, setLoading] = useState(true);
+  const { updateUser } = useAuth();
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -19,6 +33,9 @@ const Addresses = () => {
     zip: "",
     isDefault: false,
   });
+  const [formErrors, setFormErrors] = useState<
+    Partial<Record<keyof typeof form, string>>
+  >({});
 
   const resetForm = () => {
     setForm({
@@ -29,12 +46,160 @@ const Addresses = () => {
       zip: "",
       isDefault: false,
     });
+    setFormErrors({});
     setShowForm(false);
     setEditingId(null);
   };
 
+  const clearFieldError = (field: keyof typeof form) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateForm = () => {
+    const errors: Partial<Record<keyof typeof form, string>> = {};
+    const label = form.label.trim();
+    const address = form.address.trim();
+    const city = form.city.trim();
+    const state = form.state.trim();
+    const zip = form.zip.trim();
+
+    if (!label) errors.label = "Label is required";
+    else if (label.length < 2) errors.label = "Label must be at least 2 characters";
+
+    if (!address) errors.address = "Street address is required";
+    else if (address.length < 5)
+      errors.address = "Enter a valid street address (min 5 characters)";
+
+    if (!city) errors.city = "City is required";
+    else if (city.length < 2) errors.city = "Enter a valid city name";
+
+    if (!state) errors.state = "State is required";
+    else if (state.length < 2) errors.state = "Enter a valid state";
+
+    if (!zip) errors.zip = "Zip code is required";
+    else if (!/^[A-Za-z0-9\s-]{4,10}$/.test(zip))
+      errors.zip = "Enter a valid zip/postal code (4–10 characters)";
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const getLocation = (retries = 3): Promise<{ lat: number; lng: number }> => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error("Geolocation not supported"));
+        return;
+      }
+
+      const attempt = () => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            resolve({
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+            });
+          },
+          (error: GeolocationPositionError) => {
+            if (retries > 0) {
+              retries--;
+              setTimeout(attempt, 1000);
+            } else {
+              reject(
+                new Error(error.message || "Failed to get location after retries")
+              );
+            }
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 15000,
+            maximumAge: 60000,
+          }
+        );
+      };
+      attempt();
+    });
+  };
+
+  const {
+    data: addresses = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["addresses"],
+    queryFn: async () => {
+      const { data } = await api.get<{ addresses: Address[] }>("/addresses");
+      return data.addresses;
+    },
+  });
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load addresses"));
+    }
+  }, [isError, error]);
+
+  const saveAddressMutation = useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string | null;
+      payload: typeof form & { lat: number; lng: number };
+    }) => {
+      if (id) {
+        const { data } = await api.put<{ addresses: Address[] }>(
+          `/addresses/${id}`,
+          payload
+        );
+        return { addresses: data.addresses, isEdit: true };
+      }
+      const { data } = await api.post<{ addresses: Address[] }>(
+        "/addresses",
+        payload
+      );
+      return { addresses: data.addresses, isEdit: false };
+    },
+    onSuccess: ({ addresses: updatedAddresses, isEdit }) => {
+      queryClient.setQueryData(["addresses"], updatedAddresses);
+      updateUser({ addresses: updatedAddresses });
+      toast.success(isEdit ? "Address updated!" : "Address added!");
+      resetForm();
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      const coords = await getLocation();
+      const payload = {
+        ...form,
+        label: form.label.trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        zip: form.zip.trim(),
+        ...coords,
+      };
+      await saveAddressMutation.mutateAsync({ id: editingId, payload });
+    } catch (err: unknown) {
+      if (!saveAddressMutation.isError) {
+        toast.error(getErrorMessage(err, "Failed"));
+      }
+    }
   };
 
   const onEditHandler = (add: Address) => {
@@ -46,14 +211,9 @@ const Addresses = () => {
       zip: add.zip,
       isDefault: add.isDefault,
     });
-    setEditingId(add._id);
+    setEditingId(add.id);
     setShowForm(true);
   };
-
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
 
   return (
     <div className="min-h-screen bg-[#fbf9f5] pb-20">
@@ -88,6 +248,9 @@ const Addresses = () => {
             form={form}
             setForm={setForm}
             editingId={editingId}
+            errors={formErrors}
+            clearFieldError={clearFieldError}
+            saving={saveAddressMutation.isPending}
           />
         )}
 
@@ -110,10 +273,9 @@ const Addresses = () => {
           <div className="space-y-4">
             {addresses.map((addr) => (
               <AddressCard
-                key={addr._id}
+                key={addr.id}
                 addr={addr}
                 onEditHandler={onEditHandler}
-                setAddresses={setAddresses}
               />
             ))}
           </div>

@@ -16,9 +16,10 @@ import {
   XIcon,
 } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
 
 const Navbar = () => {
-  const user = { name: "John Doe", email: "john@example.com", isAdmin: true };
+  const {user, logout} = useAuth()
   const { cartCount, setIsCartOpen } = useCart();
   const [searchQuery, setSearchQuery] = useState("");
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -34,6 +35,7 @@ const Navbar = () => {
   };
 
   const handleLogout = () => {
+    logout();
     setUserMenuOpen(false);
     navigate("/");
   };
@@ -133,7 +135,7 @@ const Navbar = () => {
               ) : (
                 <div className="flex items-center gap-2">
                   <Link
-                    to="/login"
+                    to="/auth"
                     className="hidden md:inline-flex btn-primary !py-2 !px-4 text-xs font-semibold"
                   >
                     <UserIcon className="w-3.5 h-3.5" />
@@ -181,7 +183,7 @@ const Navbar = () => {
                     {/* Navigation Links inside Dropdown */}
                     <div className="py-1" onClick={() => setUserMenuOpen(false)}>
                       {!user && (
-                        <Link to="/login" className="dropdown-link">
+                        <Link to="/auth" className="dropdown-link">
                           <UserIcon className="w-4 h-4 text-[#108942]" />
                           <span>Sign In</span>
                         </Link>

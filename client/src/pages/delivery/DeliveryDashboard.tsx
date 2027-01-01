@@ -1,51 +1,217 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PackageIcon, NavigationIcon } from "lucide-react";
 import OtpModal from "../../components/Delivery/OtpModal";
 import CancelModal from "../../components/Delivery/CancelModal";
 import DeliveryOrderCard from "../../components/Delivery/DeliveryOrderCard";
 import Loading from "../../components/Loading";
 import type { Order } from "../../types";
-import { dummyDashboardOrdersData } from "../../assets/assets";
+import axios from "axios";
+import toast from "react-hot-toast";
+
+const API_URL = import.meta.env.VITE_BASE_URL || "http://localhost:5000/api";
+
+const getAuthHeaders = () => ({
+  headers: { Authorization: `Bearer ${localStorage.getItem("delivery_token")}` },
+});
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export default function DeliveryDashboard() {
-  const [orders] = useState<Order[]>(
-    () => dummyDashboardOrdersData as unknown as Order[]
-  );
-  const [loading] = useState(false);
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<"active" | "completed">("active");
   const [tracking, setTracking] = useState(false);
 
   // OTP modal
   const [otpModal, setOtpModal] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   // Cancel modal
   const [cancelModal, setCancelModal] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
 
-  const handleUpdateStatus = async (orderId: string, status: string) => {
-    console.log(orderId, status);
-  };
+  const watchIdRef = useRef<number | null>(null);
 
-  const handleComplete = async () => {
-    if (!otpModal || !otp) return;
-    setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+  const {
+    data: orders = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["delivery-orders", tab],
+    queryFn: async () => {
+      const { data } = await axios.get<{ orders: Order[] }>(
+        `${API_URL}/delivery/my-deliveries?status=${tab}`,
+        getAuthHeaders()
+      );
+      return data.orders;
+    },
+  });
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load deliveries"));
+    }
+  }, [isError, error]);
+
+  useEffect(() => {
+    const activeOrders = orders.filter((o) =>
+      ["Assigned", "Packed", "Out for Delivery"].includes(o.status)
+    );
+
+    if (activeOrders.length === 0 || !tracking) {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      return;
+    }
+
+    const sendLocation = (pos: GeolocationPosition) => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+
+      activeOrders.forEach((order) => {
+        axios
+          .put(
+            `${API_URL}/delivery/my-deliveries/${order.id}/location`,
+            { lat, lng },
+            getAuthHeaders()
+          )
+          .catch(() => {});
+      });
+    };
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      sendLocation,
+      () => {},
+      {
+        enableHighAccuracy: true,
+        maximumAge: 10000,
+      }
+    );
+
+    const interval = setInterval(() => {
+      navigator.geolocation.getCurrentPosition(sendLocation, () => {}, {
+        enableHighAccuracy: true,
+      });
+    }, 10000);
+
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+
+      clearInterval(interval);
+    };
+  }, [orders, tracking]);
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      status,
+    }: {
+      orderId: string;
+      status: string;
+    }) => {
+      await axios.put(
+        `${API_URL}/delivery/my-deliveries/${orderId}/status`,
+        { status },
+        getAuthHeaders()
+      );
+      return status;
+    },
+    onSuccess: (status) => {
+      toast.success(`Status updated to ${status}`);
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const completeDeliveryMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      otpCode,
+    }: {
+      orderId: string;
+      otpCode: string;
+    }) => {
+      await axios.put(
+        `${API_URL}/delivery/my-deliveries/${orderId}/complete`,
+        { otp: otpCode },
+        getAuthHeaders()
+      );
+    },
+    onSuccess: () => {
+      toast.success("Delivery completed!");
       setOtpModal(null);
       setOtp("");
-    }, 1000);
-  };
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to complete delivery"));
+    },
+  });
 
-  const handleCancel = async () => {
-    if (!cancelModal) return;
-    setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+  const cancelDeliveryMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      reason,
+    }: {
+      orderId: string;
+      reason: string;
+    }) => {
+      await axios.put(
+        `${API_URL}/delivery/my-deliveries/${orderId}/cancel`,
+        { reason },
+        getAuthHeaders()
+      );
+    },
+    onSuccess: () => {
+      toast.success("Delivery cancelled");
       setCancelModal(null);
       setCancelReason("");
-    }, 1000);
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to cancel delivery"));
+    },
+  });
+
+  const submitting =
+    completeDeliveryMutation.isPending || cancelDeliveryMutation.isPending;
+
+  const handleUpdateStatus = (orderId: string, status: string) => {
+    updateStatusMutation.mutate({ orderId, status });
+  };
+
+  const handleComplete = () => {
+    if (!otpModal || !otp) {
+      return;
+    }
+
+    completeDeliveryMutation.mutate({ orderId: otpModal, otpCode: otp });
+  };
+
+  const handleCancel = () => {
+    if (!cancelModal) {
+      return;
+    }
+
+    cancelDeliveryMutation.mutate({
+      orderId: cancelModal,
+      reason: cancelReason,
+    });
   };
 
   return (
@@ -104,7 +270,7 @@ export default function DeliveryDashboard() {
         <div className="space-y-4">
           {orders.map((order) => (
             <DeliveryOrderCard
-              key={order._id}
+              key={order.id}
               order={order}
               tab={tab}
               handleUpdateStatus={handleUpdateStatus}

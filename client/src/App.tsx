@@ -1,6 +1,7 @@
 import { Toaster } from "react-hot-toast"
 import { Route, Routes } from "react-router-dom"
 import Login from "./pages/Login"
+import SelectLogin from "./pages/SelectLogin"
 import AppLayout from "./pages/AppLayout"
 import Home from "./pages/Home"
 import Products from "./pages/Products"
@@ -41,6 +42,7 @@ const App = () => {
       />
 
       <Routes>
+        <Route path="/auth" element={<SelectLogin />}/>
         <Route path="/login" element={<Login />}/>
         <Route path="/" element={<AppLayout />}>
           <Route index element={<Home />}/>

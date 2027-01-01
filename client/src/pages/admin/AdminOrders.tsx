@@ -1,40 +1,113 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { TruckIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import type { DeliveryPartner, Order } from "../../types";
 import Loading from "../../components/Loading";
-import {
-  dummyDashboardOrdersData,
-  dummyDeliveryPartnerData,
-} from "../../assets/assets";
+import api from "../../config/api";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export default function AdminOrders() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+  const queryClient = useQueryClient();
 
-  const [orders] = useState<Order[]>(
-    () => dummyDashboardOrdersData as unknown as Order[]
-  );
-  const [partners] = useState<DeliveryPartner[]>(
-    () => dummyDeliveryPartnerData as unknown as DeliveryPartner[]
-  );
-  const [loading, setLoading] = useState(true);
   const [assignModal, setAssignModal] = useState<string | null>(null);
   const [selectedPartner, setSelectedPartner] = useState("");
 
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const {
+    data: orders = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: async () => {
+      const { data } = await api.get<{ orders: Order[] }>("/orders/all");
+      return data.orders;
+    },
+  });
 
-  const handleStatusChange = async (id: string, newStatus: string) => {
-    console.log(id, newStatus);
+  useEffect(() => {
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load orders"));
+    }
+  }, [isError, error]);
+
+  const { data: partners = [] } = useQuery({
+    queryKey: ["admin-delivery-partners", "active"],
+    queryFn: async () => {
+      const { data } = await api.get<{ partners: DeliveryPartner[] }>(
+        "/admin/delivery-partners"
+      );
+      return data.partners.filter((p) => p.isActive);
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: string;
+    }) => {
+      await api.put(`/orders/${id}/status`, { status });
+    },
+    onSuccess: () => {
+      toast.success("Order status updated");
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to update status"));
+    },
+  });
+
+  const assignPartnerMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      partnerId,
+    }: {
+      orderId: string;
+      partnerId: string;
+    }) => {
+      await api.put(`/admin/orders/${orderId}/assign`, { partnerId });
+    },
+    onSuccess: () => {
+      toast.success("Delivery partner assigned!");
+      setAssignModal(null);
+      setSelectedPartner("");
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
+
+  const handleStatusChange = (id: string, newStatus: string) => {
+    updateStatusMutation.mutate({ id, status: newStatus });
   };
 
-  const handleAssign = async () => {
-    if (!assignModal || !selectedPartner) return;
-    toast.success("Delivery partner assigned!");
-    setAssignModal(null);
-    setSelectedPartner("");
+  const handleAssign = () => {
+    if (!assignModal || !selectedPartner) {
+      return;
+    }
+
+    assignPartnerMutation.mutate({
+      orderId: assignModal,
+      partnerId: selectedPartner,
+    });
   };
 
   const statusOptions = [
@@ -91,12 +164,12 @@ export default function AdminOrders() {
               ) : (
                 orders.map((order) => (
                   <tr
-                    key={order._id}
+                    key={order.id}
                     className="hover:bg-[#fbf9f5] transition-colors"
                   >
                     <td className="px-6 py-4">
                       <p className="font-mono font-bold text-[#0f3822]">
-                        #{order._id.slice(-6).toUpperCase()}
+                        #{order.id.slice(-6).toUpperCase()}
                       </p>
                       <p className="text-xs text-[#6e7f75]">
                         {new Date(order.createdAt).toLocaleString()}
@@ -138,7 +211,7 @@ export default function AdminOrders() {
                         <button
                           type="button"
                           onClick={() => {
-                            setAssignModal(order._id);
+                            setAssignModal(order.id);
                             setSelectedPartner("");
                           }}
                           className="px-3 py-1.5 text-xs font-semibold bg-[#ebf7ee] text-[#0f3822] border border-[#bbf0cd] rounded-xl hover:bg-[#dbf1e1] transition-colors flex items-center gap-1.5"
@@ -152,7 +225,7 @@ export default function AdminOrders() {
                       <select
                         value={order.status}
                         onChange={(e) =>
-                          handleStatusChange(order._id, e.target.value)
+                          handleStatusChange(order.id, e.target.value)
                         }
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold border-r-8 border-transparent outline-none cursor-pointer leading-tight ${
                           statusColors[order.status] ||
@@ -193,10 +266,10 @@ export default function AdminOrders() {
               ) : (
                 <div className="space-y-2.5 mb-5 max-h-60 overflow-y-auto">
                   {partners.map((p) => {
-                    const isSelected = selectedPartner === p._id;
+                    const isSelected = selectedPartner === p.id;
                     return (
                       <label
-                        key={p._id}
+                        key={p.id}
                         className={`checkout-select-card !p-3 flex items-center gap-3 ${
                           isSelected ? "selected" : "unselected"
                         }`}
@@ -204,9 +277,9 @@ export default function AdminOrders() {
                         <input
                           type="radio"
                           name="partner"
-                          value={p._id}
+                          value={p.id}
                           checked={isSelected}
-                          onChange={() => setSelectedPartner(p._id)}
+                          onChange={() => setSelectedPartner(p.id)}
                           className="accent-[#108942] cursor-pointer"
                         />
                         <div className="size-8 rounded-full bg-gradient-to-tr from-[#0f3822] to-[#16a34a] flex-center shrink-0">

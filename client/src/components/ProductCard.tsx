@@ -14,7 +14,7 @@ const ProductCard = ({ product }: Props) => {
 
   return (
     <div
-      onClick={() => navigate(`/products/${product._id}`)}
+      onClick={() => navigate(`/products/${product.id}`)}
       className="product-card"
     >
       {/* Product Image Area */}

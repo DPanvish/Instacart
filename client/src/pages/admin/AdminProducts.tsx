@@ -1,31 +1,71 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { PlusIcon, EditIcon, XIcon } from "lucide-react";
 import type { Product } from "../../types";
 import Loading from "../../components/Loading";
-import { dummyProducts } from "../../assets/assets";
+import api from "../../config/api";
+import toast from "react-hot-toast";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export default function AdminProducts() {
   const currency = import.meta.env.VITE_CURRENCY_SYMBOL || "$";
+  const queryClient = useQueryClient();
 
-  const [products] = useState<Product[]>(dummyProducts);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: products = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: async () => {
+      const { data } = await api.get<{ products: Product[] }>("/products");
+      return data.products;
+    },
+  });
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load products"));
+    }
+  }, [isError, error]);
 
-  const handleMarkOutOfStock = async (id: string, name: string) => {
+  const markOutOfStockMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/products/${id}`);
+    },
+    onSuccess: () => {
+      toast.success("Product marked as out of stock");
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to update product"));
+    },
+  });
+
+  const handleMarkOutOfStock = (id: string, name: string) => {
     if (
       !window.confirm(
         `Are you sure you want to mark "${name}" as out of stock?`
       )
-    )
+    ) {
       return;
-    console.log(id);
+    }
+
+    markOutOfStockMutation.mutate(id);
   };
 
   if (loading) return <Loading />;
@@ -68,7 +108,7 @@ export default function AdminProducts() {
             ) : (
               products.map((product) => (
                 <tr
-                  key={product._id}
+                  key={product.id}
                   className="hover:bg-[#fbf9f5] transition-colors"
                 >
                   <td className="px-6 py-4">
@@ -113,7 +153,7 @@ export default function AdminProducts() {
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Link
-                        to={`/admin/products/${product._id}/edit`}
+                        to={`/admin/products/${product.id}/edit`}
                         aria-label="Edit product"
                         className="p-2 text-[#6e7f75] hover:text-[#ea580c] bg-[#fbf9f5] border border-[#e8e3d8] hover:bg-[#fff4ed] hover:border-[#fed7aa] rounded-xl transition-colors"
                       >
@@ -122,7 +162,7 @@ export default function AdminProducts() {
                       <button
                         type="button"
                         onClick={() =>
-                          handleMarkOutOfStock(product._id, product.name)
+                          handleMarkOutOfStock(product.id, product.name)
                         }
                         title="Mark Out of Stock"
                         className="p-2 text-[#6e7f75] hover:text-red-600 bg-[#fbf9f5] border border-[#e8e3d8] hover:bg-red-50 hover:border-red-200 rounded-xl transition-colors"

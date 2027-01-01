@@ -1,20 +1,39 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import type { Product } from "../types";
-import { dummyProducts } from "../assets/assets";
+import { useQuery } from "@tanstack/react-query";
 import { Zap } from "lucide-react";
 import Loading from "../components/Loading";
 import ProductCard from "../components/ProductCard";
+import axios from "axios";
+import api from "../config/api";
+import toast from "react-hot-toast";
 
 const FlashDeals = () => {
-  const [products] = useState<Product[]>(() =>
-    dummyProducts.filter((product) => product.stock > 0)
-  );
-  const [loading, setLoading] = useState(true);
+  const {
+    data: products = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["flash-deals"],
+    queryFn: async () => {
+      const { data } = await api.get<{ products: Product[] }>(
+        "/products/flash-deals"
+      );
+      return data.products;
+    },
+  });
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+    if (isError) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Failed to load flash deals";
+      toast.error(message);
+    }
+  }, [isError, error]);
 
   return (
     <div className="min-h-screen bg-[#fbf9f5]">
@@ -63,7 +82,7 @@ const FlashDeals = () => {
             {products.map(
               (product) =>
                 product.stock > 0 && (
-                  <ProductCard key={product._id} product={product} />
+                  <ProductCard key={product.id} product={product} />
                 )
             )}
           </div>
