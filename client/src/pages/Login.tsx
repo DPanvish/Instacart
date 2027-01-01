@@ -240,6 +240,16 @@ const Login = () => {
             </div>
           </form>
 
+          <p className="mt-5 text-center text-xs text-[#6e7f75]">
+            Are you a delivery partner?{" "}
+            <Link
+              to="/delivery/login"
+              className="font-semibold text-[#108942] hover:underline"
+            >
+              Sign in here
+            </Link>
+          </p>
+
           {/* Display-only Trust Footer */}
           <div className="mt-8 pt-6 border-t border-[#e8e3d8] flex items-center justify-center gap-2 text-[11px] text-[#9aaba1]">
             <ShieldCheckIcon className="w-3.5 h-3.5 text-emerald-600" />
