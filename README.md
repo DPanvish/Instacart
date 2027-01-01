@@ -1,6 +1,6 @@
 # Instacart — Full-Stack Grocery Delivery Platform
 
-A full-stack grocery delivery web application with a **React + TypeScript + Vite** frontend, an **Express + TypeScript + Prisma (PostgreSQL/Neon)** backend, background workflows via **Inngest**, image uploads via **Cloudinary**, email notifications via **Nodemailer**, and automated **GitHub Actions CI/CD** pipelines.
+A full-stack grocery delivery web application with a **React + TypeScript + Vite** frontend, an **Express + TypeScript + Prisma (PostgreSQL/Neon)** backend, **Stripe** checkout & webhooks, background workflows via **Inngest**, image uploads via **Cloudinary**, email notifications via **Nodemailer**, and automated **GitHub Actions CI/CD** pipelines.
 
 ---
 
@@ -16,7 +16,8 @@ A full-stack grocery delivery web application with a **React + TypeScript + Vite
 ### Server (`server/`)
 - **Runtime & Framework**: Node.js 20, Express 5, TypeScript
 - **Database & ORM**: PostgreSQL (Neon serverless adapter) with Prisma 7
-- **Auth & Security**: JWT (`jsonwebtoken`), `bcrypt`
+- **Auth & Security**: JWT (`jsonwebtoken`), `bcrypt`, origin-restricted CORS, ownership checks, upload validation
+- **Payments**: Stripe Checkout & Webhook verification (`POST /api/stripe`)
 - **Background Jobs & Emails**: Inngest, Nodemailer
 - **Media Storage**: Cloudinary + Multer
 - **Deployment**: Vercel Serverless (`@vercel/node`)
@@ -29,6 +30,7 @@ A full-stack grocery delivery web application with a **React + TypeScript + Vite
 instacart/
 ├── .github/workflows/
 │   ├── ci.yml            # Client CI (ESLint, TypeScript, Vite build)
+│   ├── cd.yml            # Client CD (Deploy to Vercel after Client CI passes)
 │   ├── server-ci.yml     # Server CI (npm ci + prisma generate + tsc)
 │   └── server-cd.yml     # Server CD (Deploy to Vercel after Server CI passes)
 ├── client/               # React frontend application
@@ -61,7 +63,7 @@ instacart/
 ### Prerequisites
 - **Node.js** v20+
 - **PostgreSQL** database (e.g., [Neon](https://neon.tech/))
-- Accounts/keys for **Cloudinary**, **SMTP** (e.g., Brevo/Gmail), and **Inngest** (optional for background jobs)
+- Accounts/keys for **Stripe**, **Cloudinary**, **SMTP** (e.g., Brevo/Gmail), and **Inngest** (optional for background jobs)
 
 ### 1. Clone the Repository
 ```bash
@@ -107,10 +109,12 @@ Example templates are provided in [client/.env.example](client/.env.example) and
 | Variable | Description |
 | :--- | :--- |
 | `PORT` | Local server port (defaults to `5000`) |
-| `CLIENT_URL` | Frontend URL used in email links |
+| `CLIENT_URL` | Allowed frontend origin(s) for CORS, Stripe redirects, and email links (comma-separated) |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `JWT_SECRET` | Secret key for signing JWT tokens |
 | `ADMIN_EMAILS` | Comma-separated list of admin email addresses |
+| `STRIPE_SECRET_KEY` | Stripe secret API key (`sk_test_...` / `sk_live_...`) |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_...`) for `POST /api/stripe` |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
@@ -138,8 +142,16 @@ Example templates are provided in [client/.env.example](client/.env.example) and
 
 ---
 
+## Login Portals
+- **`/auth`** — Role-selector portal page linking to Customer/Admin Login (`/login`) and Delivery Partner Login (`/delivery/login`).
+- **`/login`** — Customer and Admin sign-in / registration.
+- **`/delivery/login`** — Delivery Partner sign-in.
+
+---
+
 ## CI/CD Workflows (GitHub Actions)
 
 - **Client CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)): Runs `npm ci`, `npm run lint`, and `npm run build` in `client/` on pushes/PRs to `master`/`main`.
+- **Client CD** ([.github/workflows/cd.yml](.github/workflows/cd.yml)): Triggered automatically after **Client CI Pipeline** succeeds on `master`/`main` to deploy the frontend to Vercel production (requires `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_CLIENT_PROJECT_ID` repository secrets).
 - **Server CI** ([.github/workflows/server-ci.yml](.github/workflows/server-ci.yml)): Runs `npm ci` (with `prisma generate`) and `npm run build` (`tsc`) in `server/` on pushes/PRs to `master`/`main`.
 - **Server CD** ([.github/workflows/server-cd.yml](.github/workflows/server-cd.yml)): Triggered automatically after **Server CI Pipeline** succeeds on `master`/`main` to deploy the backend to Vercel production (requires `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_SERVER_PROJECT_ID` repository secrets).
