@@ -25,6 +25,10 @@ export const createOrder = async (req: Request, res: Response) => {
   });
   
   for(const i of item){
+    if(!Number.isInteger(i.quantity) || i.quantity <= 0){
+      return res.status(400).json({ message: "Invalid item quantity" });
+    }
+
     const product = productMap[i.product];
 
     if(!product || (product.stock ?? 0) < i.quantity){
@@ -70,7 +74,14 @@ export const createOrder = async (req: Request, res: Response) => {
 
   if(paymentMethod === "card"){
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
-    const origin = req.headers.origin || process.env.CLIENT_URL || "http://localhost:5173";
+    const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+      .split(",")
+      .map((o) => o.trim().replace(/\/+$/, ""))
+      .filter(Boolean);
+    const requestOrigin = req.headers.origin?.replace(/\/+$/, "");
+    const origin = requestOrigin && allowedOrigins.includes(requestOrigin)
+      ? requestOrigin
+      : allowedOrigins[0] || "http://localhost:5173";
 
     const session = await stripe.checkout.sessions.create({
       success_url: `${origin}/orders?clearCart=true`,
