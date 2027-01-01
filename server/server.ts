@@ -18,8 +18,23 @@ const app = express();
 app.post("/api/stripe", express.raw({type: "application/json"}), stripeWebhook);
 
 // Middleware
-app.use(cors())
-app.use(express.json());
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+            return callback(new Error("Not allowed by CORS"));
+        },
+        credentials: true,
+    })
+);
+app.use(express.json({ limit: "1mb" }));
 
 const port = process.env.PORT || 5000;
 

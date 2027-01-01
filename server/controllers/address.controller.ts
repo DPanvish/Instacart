@@ -92,6 +92,14 @@ export const updateAddress = async(req: Request, res: Response) => {
     return res.status(400).json({message: "Location coordinates are required. Please allow location access"});
   }
 
+  const existingAddress = await prisma.address.findFirst({
+    where: {id: req.params.id as string, userId: req.user!.id}
+  });
+
+  if(!existingAddress){
+    return res.status(404).json({message: "Address not found"});
+  }
+
   if(isDefault){
     await prisma.address.updateMany({
       where: {userId: req.user!.id},
@@ -135,10 +143,10 @@ export const updateAddress = async(req: Request, res: Response) => {
 
   try{
     await prisma.address.update({
-      where: {id: req.params.id as string},
+      where: {id: existingAddress.id},
       data,
     })
-  }catch(err){
+  }catch{
     return res.status(404).json({message: "Address not found"});
   }
 
@@ -154,7 +162,9 @@ export const updateAddress = async(req: Request, res: Response) => {
 // DELETE /api/addresses/:id
 export const deletedAddress = async(req: Request, res: Response) => {
   try{
-    await prisma.address.delete({where: {id: req.params.id as string}});
+    await prisma.address.deleteMany({
+      where: {id: req.params.id as string, userId: req.user!.id}
+    });
   }catch(err: any){
     console.log(err.message);
   }

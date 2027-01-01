@@ -5,8 +5,20 @@ import cloudinary from "../config/cloudinary.js";
 
 const uploadRouter = express.Router();
 
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only JPEG, PNG, WebP, and GIF images are allowed"));
+    }
+  },
+});
 
 uploadRouter.post("/", auth, upload.single("image"), async (req, res) => {
   try{
@@ -19,7 +31,7 @@ uploadRouter.post("/", auth, upload.single("image"), async (req, res) => {
 
     const result = await cloudinary.uploader.upload(dataURI, {
       folder: "instacart",
-      resource_type: "auto",
+      resource_type: "image",
     });
 
     return res.json({ url: result.secure_url });

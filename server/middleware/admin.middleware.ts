@@ -17,14 +17,12 @@ const admin = async (req: Request, res: Response, next: NextFunction) => {
 
     const adminEmails = process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(",").map((e) => e.trim().toLowerCase()) : [];
 
-    if(adminEmails.includes(user.email.toLowerCase())){
-      if(req.user){
-        req.user.isAdmin = true;
-        next();
-      }else{
-        return res.status(403).json({message: "Admin access required"});
-      }
+    if(!adminEmails.includes(user.email.toLowerCase()) || !req.user){
+      return res.status(403).json({message: "Admin access required"});
     }
+
+    req.user.isAdmin = true;
+    next();
   }catch(error: any){
     console.log(error);
     return res.status(500).json({message: "Admin verification failed", error: error.message});
