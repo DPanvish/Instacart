@@ -11,8 +11,11 @@ import { inngest, functions } from "./inngest/index.js";
 import addressRouter from "./routes/address.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import deliveryPartnerRouter from "./routes/deliveryPartner.routes.js";
+import { stripeWebhook } from "./controllers/webhooks.controller.js";
 
 const app = express();
+
+app.post("/api/stripe", express.raw({type: "application/json"}), stripeWebhook);
 
 // Middleware
 app.use(cors())
