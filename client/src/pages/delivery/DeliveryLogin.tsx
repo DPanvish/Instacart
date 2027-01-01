@@ -6,7 +6,7 @@ import { heroSectionData } from "../../assets/assets";
 import type { DeliveryPartner } from "../../types";
 import api from "../../config/api";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function DeliveryLogin() {
   const navigate = useNavigate();
@@ -142,6 +142,16 @@ export default function DeliveryLogin() {
               {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
+
+          <p className="mt-5 text-center text-xs text-[#6e7f75]">
+            Customer or Admin?{" "}
+            <Link
+              to="/login"
+              className="font-semibold text-[#108942] hover:underline"
+            >
+              Sign in here
+            </Link>
+          </p>
         </div>
       </div>
     </div>
