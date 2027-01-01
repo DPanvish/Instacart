@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PackageIcon, NavigationIcon } from "lucide-react";
 import OtpModal from "../../components/Delivery/OtpModal";
 import CancelModal from "../../components/Delivery/CancelModal";
@@ -11,19 +12,27 @@ import toast from "react-hot-toast";
 const API_URL = import.meta.env.VITE_BASE_URL || "http://localhost:5000/api";
 
 const getAuthHeaders = () => ({
-  headers: {Authorization: `Bearer ${localStorage.getItem("delivery_token")}`}
-})
+  headers: { Authorization: `Bearer ${localStorage.getItem("delivery_token")}` },
+});
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export default function DeliveryDashboard() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<"active" | "completed">("active");
   const [tracking, setTracking] = useState(false);
 
   // OTP modal
   const [otpModal, setOtpModal] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   // Cancel modal
   const [cancelModal, setCancelModal] = useState<string | null>(null);
@@ -31,27 +40,35 @@ export default function DeliveryDashboard() {
 
   const watchIdRef = useRef<number | null>(null);
 
-  const fetchOrders = async() => {
-    setLoading(true);
-    try{
-      const {data} = await axios.get(`${API_URL}/delivery/my-deliveries?status=${tab}`, getAuthHeaders());
-      setOrders(data.orders);
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || "Failed to load deliveries");
-    }finally{
-      setLoading(false);
+  const {
+    data: orders = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["delivery-orders", tab],
+    queryFn: async () => {
+      const { data } = await axios.get<{ orders: Order[] }>(
+        `${API_URL}/delivery/my-deliveries?status=${tab}`,
+        getAuthHeaders()
+      );
+      return data.orders;
+    },
+  });
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(getErrorMessage(error, "Failed to load deliveries"));
     }
-  }
+  }, [isError, error]);
 
   useEffect(() => {
-    fetchOrders();
-  }, [tab]);
+    const activeOrders = orders.filter((o) =>
+      ["Assigned", "Packed", "Out for Delivery"].includes(o.status)
+    );
 
-  useEffect(() => {
-    const activeOrders = orders.filter((o) => ["Assigned", "Packed", "Out for Delivery"].includes(o.status));
-
-    if(activeOrders.length === 0 || !tracking){
-      if(watchIdRef.current !== null){
+    if (activeOrders.length === 0 || !tracking) {
+      if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
@@ -59,79 +76,142 @@ export default function DeliveryDashboard() {
     }
 
     const sendLocation = (pos: GeolocationPosition) => {
-      const {latitude: lat, longitude: lng} = pos.coords;
+      const { latitude: lat, longitude: lng } = pos.coords;
 
       activeOrders.forEach((order) => {
-        axios.put(`${API_URL}/delivery/my-deliveries/${order.id}/location`, {lat, lng}, getAuthHeaders()).catch(() => {});
+        axios
+          .put(
+            `${API_URL}/delivery/my-deliveries/${order.id}/location`,
+            { lat, lng },
+            getAuthHeaders()
+          )
+          .catch(() => {});
       });
-    }
+    };
 
-    watchIdRef.current = navigator.geolocation.watchPosition(sendLocation, () => {}, {
-      enableHighAccuracy: true,
-      maximumAge: 10000,
-    });
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      sendLocation,
+      () => {},
+      {
+        enableHighAccuracy: true,
+        maximumAge: 10000,
+      }
+    );
 
     const interval = setInterval(() => {
-      navigator.geolocation.getCurrentPosition(sendLocation, () => {}, {enableHighAccuracy: true});
+      navigator.geolocation.getCurrentPosition(sendLocation, () => {}, {
+        enableHighAccuracy: true,
+      });
     }, 10000);
 
     return () => {
-      if(watchIdRef.current !== null){
+      if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
 
       clearInterval(interval);
-    }
+    };
   }, [orders, tracking]);
 
-  const handleUpdateStatus = async (orderId: string, status: string) => {
-    try{
-      await axios.put(`${API_URL}/delivery/my-deliveries/${orderId}/status`, {status}, getAuthHeaders());
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      status,
+    }: {
+      orderId: string;
+      status: string;
+    }) => {
+      await axios.put(
+        `${API_URL}/delivery/my-deliveries/${orderId}/status`,
+        { status },
+        getAuthHeaders()
+      );
+      return status;
+    },
+    onSuccess: (status) => {
       toast.success(`Status updated to ${status}`);
-      fetchOrders();
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || "Failed");
-    }
-  };
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed"));
+    },
+  });
 
-  const handleComplete = async () => {
-    if (!otpModal || !otp){
-      return;
-    }
-
-    setSubmitting(true);
-    
-    try{
-      await axios.put(`${API_URL}/delivery/my-deliveries/${otpModal}/complete`, {otp}, getAuthHeaders())
+  const completeDeliveryMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      otpCode,
+    }: {
+      orderId: string;
+      otpCode: string;
+    }) => {
+      await axios.put(
+        `${API_URL}/delivery/my-deliveries/${orderId}/complete`,
+        { otp: otpCode },
+        getAuthHeaders()
+      );
+    },
+    onSuccess: () => {
       toast.success("Delivery completed!");
       setOtpModal(null);
       setOtp("");
-      fetchOrders();
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || error?.message);
-    }finally{
-      setSubmitting(false);
-    }
-  };
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to complete delivery"));
+    },
+  });
 
-  const handleCancel = async () => {
-    if (!cancelModal){
-      return;
-    } 
-    setSubmitting(true);
-    
-    try{
-      await axios.put(`${API_URL}/delivery/my-deliveries/${cancelModal}/concel`, {reason: cancelReason}, getAuthHeaders())
+  const cancelDeliveryMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      reason,
+    }: {
+      orderId: string;
+      reason: string;
+    }) => {
+      await axios.put(
+        `${API_URL}/delivery/my-deliveries/${orderId}/cancel`,
+        { reason },
+        getAuthHeaders()
+      );
+    },
+    onSuccess: () => {
       toast.success("Delivery cancelled");
       setCancelModal(null);
       setCancelReason("");
-      fetchOrders();
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || error?.message);
-    }finally{
-      setSubmitting(false);
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to cancel delivery"));
+    },
+  });
+
+  const submitting =
+    completeDeliveryMutation.isPending || cancelDeliveryMutation.isPending;
+
+  const handleUpdateStatus = (orderId: string, status: string) => {
+    updateStatusMutation.mutate({ orderId, status });
+  };
+
+  const handleComplete = () => {
+    if (!otpModal || !otp) {
+      return;
     }
+
+    completeDeliveryMutation.mutate({ orderId: otpModal, otpCode: otp });
+  };
+
+  const handleCancel = () => {
+    if (!cancelModal) {
+      return;
+    }
+
+    cancelDeliveryMutation.mutate({
+      orderId: cancelModal,
+      reason: cancelReason,
+    });
   };
 
   return (

@@ -1,27 +1,33 @@
 import { Outlet, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { LogOutIcon, TruckIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { DeliveryPartner } from "../../types";
 
 export default function DeliveryLayout() {
   const navigate = useNavigate();
-  const [partner, setPartner] = useState<DeliveryPartner | null>(null);
-
-  useEffect(() => {
+  const queryClient = useQueryClient();
+  const [partner, setPartner] = useState<DeliveryPartner | null>(() => {
     const saved = localStorage.getItem("delivery_partner");
     const token = localStorage.getItem("delivery_token");
-
-    if(!saved || !token){
-      navigate("/delivery/login");
-      return;
+    if (!saved || !token) return null;
+    try {
+      return JSON.parse(saved) as DeliveryPartner;
+    } catch {
+      return null;
     }
+  });
 
-    setPartner(JSON.parse(saved));
-  }, [navigate]);
+  useEffect(() => {
+    if (!partner) {
+      navigate("/delivery/login");
+    }
+  }, [partner, navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("delivery_partner");
     localStorage.removeItem("delivery_token");
+    queryClient.removeQueries({ queryKey: ["delivery-orders"] });
     setPartner(null);
     navigate("/delivery/login");
   };

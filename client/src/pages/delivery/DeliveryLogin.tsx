@@ -1,6 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import axios from "axios";
 import { BikeIcon, LockIcon, MailIcon, TruckIcon } from "lucide-react";
 import { heroSectionData } from "../../assets/assets";
+import type { DeliveryPartner } from "../../types";
 import api from "../../config/api";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
@@ -9,30 +12,43 @@ export default function DeliveryLogin() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.SubmitEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try{
-      const {data} = await api.post("/delivery/login", {email, password});
+  const loginMutation = useMutation({
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      const { data } = await api.post<{
+        partner: DeliveryPartner;
+        token: string;
+      }>("/delivery/login", credentials);
+      return data;
+    },
+    onSuccess: (data) => {
       localStorage.setItem("delivery_partner", JSON.stringify(data.partner));
       localStorage.setItem("delivery_token", data.token);
       toast.success("Login successful");
       navigate("/delivery");
-    }catch(error: any){
-      toast.error(error?.response?.data?.message || error?.message);
-    }finally{
-      setLoading(false);
-    }
+    },
+    onError: (error: unknown) => {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+        ? error.message
+        : "Login failed";
+      toast.error(message);
+    },
+  });
+
+  const loading = loginMutation.isPending;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    loginMutation.mutate({ email, password });
   };
 
   useEffect(() => {
-    if(localStorage.getItem("delivery_token")){
+    if (localStorage.getItem("delivery_token")) {
       navigate("/delivery");
     }
-  })
+  }, [navigate]);
 
   return (
     <div className="min-h-screen flex bg-[#fbf9f5]">
