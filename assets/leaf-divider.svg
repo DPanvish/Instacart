@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 38" width="1200" height="38">
+  <!-- Organic scalloped vine line -->
+  <path d="M 0 19 Q 150 9, 300 19 T 540 19" fill="none" stroke="#bbf0cd" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 660 19 Q 810 9, 960 19 T 1200 19" fill="none" stroke="#bbf0cd" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Delicate left botanical leaf -->
+  <path d="M 552 19 C 556 7, 574 5, 586 14 C 574 22, 560 24, 552 19 Z" fill="#108942">
+    <animateTransform attributeName="transform" type="rotate" values="-4 586 14;4 586 14;-4 586 14" dur="4.2s" repeatCount="indefinite"/>
+  </path>
+  <!-- Delicate right botanical leaf -->
+  <path d="M 648 19 C 644 7, 626 5, 614 14 C 626 22, 640 24, 648 19 Z" fill="#22c55e">
+    <animateTransform attributeName="transform" type="rotate" values="4 614 14;-4 614 14;4 614 14" dur="4.2s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Center carrot-orange berry -->
+  <circle cx="600" cy="18" r="6.5" fill="#f97316" stroke="#fff4ed" stroke-width="2.5">
+    <animate attributeName="r" values="6;7.2;6" dur="2.8s" repeatCount="indefinite"/>
+  </circle>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 210" width="1120" height="210">
+  <defs>
+    <linearGradient id="ojBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f3822"/>
+      <stop offset="100%" stop-color="#071e14"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="210" rx="22" fill="url(#ojBg)"/>
+  <rect x="1" y="1" width="1118" height="208" rx="22" fill="none" stroke="#1b5333" stroke-width="1.5"/>
+
+  <text x="36" y="38" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#fbf9f5">End-to-End Order Journey</text>
+  <text x="1084" y="37" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2" fill="#bbf0cd">STRIPE · INNGEST · LEAFLET GPS</text>
+
+  <!-- Winding dotted delivery path -->
+  <path id="orderPath" d="M 118 118 C 200 72, 260 156, 340 118 C 420 78, 480 156, 560 118 C 640 78, 700 156, 780 118 C 860 78, 920 156, 1002 118"
+        fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="7 8" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Animated carrot-orange courier dot riding the entire journey -->
+  <circle r="8" fill="#f97316" stroke="#fbf9f5" stroke-width="2.5">
+    <animateMotion dur="7s" repeatCount="indefinite">
+      <mpath href="#orderPath"/>
+    </animateMotion>
+  </circle>
+
+  <!-- 5 Waypoint Circles -->
+  <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+    <!-- 1 -->
+    <g transform="translate(118, 118)">
+      <circle r="24" fill="#fbf9f5" stroke="#22c55e" stroke-width="3"/>
+      <text y="6" font-size="15" font-weight="800" fill="#0f3822">1</text>
+      <text y="48" font-size="12.5" font-weight="700" fill="#fbf9f5">Browse &amp; Cart</text>
+      <text y="64" font-size="10.5" fill="#bbf0cd">React Query · Deals</text>
+    </g>
+    <!-- 2 -->
+    <g transform="translate(340, 118)">
+      <circle r="24" fill="#fbf9f5" stroke="#22c55e" stroke-width="3"/>
+      <text y="6" font-size="15" font-weight="800" fill="#0f3822">2</text>
+      <text y="48" font-size="12.5" font-weight="700" fill="#fbf9f5">Checkout</text>
+      <text y="64" font-size="10.5" fill="#bbf0cd">Stripe Webhook / COD</text>
+    </g>
+    <!-- 3 -->
+    <g transform="translate(560, 118)">
+      <circle r="24" fill="#fff4ed" stroke="#f97316" stroke-width="3"/>
+      <text y="6" font-size="15" font-weight="800" fill="#c2410c">3</text>
+      <text y="48" font-size="12.5" font-weight="700" fill="#fbf9f5">Async Workflows</text>
+      <text y="64" font-size="10.5" fill="#fed7aa">Inngest · Nodemailer</text>
+    </g>
+    <!-- 4 -->
+    <g transform="translate(780, 118)">
+      <circle r="24" fill="#fbf9f5" stroke="#22c55e" stroke-width="3"/>
+      <text y="6" font-size="15" font-weight="800" fill="#0f3822">4</text>
+      <text y="48" font-size="12.5" font-weight="700" fill="#fbf9f5">Live Dispatch</text>
+      <text y="64" font-size="10.5" fill="#bbf0cd">Leaflet GPS Stream</text>
+    </g>
+    <!-- 5 -->
+    <g transform="translate(1002, 118)">
+      <circle r="24" fill="#108942" stroke="#fbf9f5" stroke-width="3"/>
+      <text y="6" font-size="15" font-weight="800" fill="#ffffff">5</text>
+      <text y="48" font-size="12.5" font-weight="700" fill="#fbf9f5">Verified Drop</text>
+      <text y="64" font-size="10.5" fill="#bbf0cd">4-Digit Delivery OTP</text>
+    </g>
+  </g>
+</svg>
