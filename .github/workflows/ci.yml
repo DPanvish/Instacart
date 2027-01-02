@@ -5,10 +5,16 @@ on:
     branches:
       - master
       - main
+    paths:
+      - 'client/**'
+      - '.github/workflows/ci.yml'
   pull_request:
     branches:
       - master
       - main
+    paths:
+      - 'client/**'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 concurrency:
