@@ -1,0 +1,41 @@
+name: Update Repository Pulse SVG
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths-ignore:
+      - "assets/repo-pulse.svg"
+  pull_request:
+    types: [closed, opened, reopened]
+    branches:
+      - master
+      - main
+  schedule:
+    - cron: "0 */6 * * *" # every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-pulse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Generate assets/repo-pulse.svg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 .github/scripts/update_repo_pulse.py
+
+      - name: Commit updated ledger SVG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/repo-pulse.svg
+          git diff --cached --quiet || (git commit -m "chore: auto-update repo pulse SVG" && git pull --rebase origin ${{ github.event.repository.default_branch }} && git push)

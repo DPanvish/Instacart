@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="creamBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbf9f5"/>
+      <stop offset="55%" stop-color="#f5f1e8"/>
+      <stop offset="100%" stop-color="#ebf7ee"/>
+    </linearGradient>
+    <linearGradient id="forestHill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f3822"/>
+      <stop offset="100%" stop-color="#071e14"/>
+    </linearGradient>
+    <linearGradient id="emeraldLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#108942"/>
+    </linearGradient>
+    <linearGradient id="carrotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <clipPath id="posterClip"><rect width="1200" height="320" rx="22"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#posterClip)">
+    <!-- Warm organic cream canvas -->
+    <rect width="1200" height="320" fill="url(#creamBg)"/>
+
+    <!-- Soft organic pastel blobs -->
+    <circle cx="96" cy="48" r="140" fill="#ebf7ee" opacity="0.85"/>
+    <circle cx="1110" cy="70" r="120" fill="#fff4ed" opacity="0.9"/>
+
+    <!-- Layered botanical wave terrain across bottom-right -->
+    <path d="M 520 320 C 610 210, 740 245, 840 165 C 945 80, 1070 115, 1200 48 L 1200 320 Z" fill="#dff2e5"/>
+    <path d="M 620 320 C 725 225, 845 250, 965 180 C 1060 124, 1135 135, 1200 96 L 1200 320 Z" fill="url(#forestHill)"/>
+
+    <!-- Gentle floating botanical leaves -->
+    <g transform="translate(650, 62)">
+      <animateTransform attributeName="transform" type="translate" values="650,62;650,52;650,62" dur="5.2s" repeatCount="indefinite"/>
+      <path d="M0 24 C0 6, 18 0, 32 0 C32 16, 20 30, 0 24 Z" fill="url(#emeraldLeaf)" opacity="0.9"/>
+      <path d="M2 23 C12 16, 22 9, 30 2" fill="none" stroke="#ebf7ee" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1095, 36) rotate(22)">
+      <animateTransform attributeName="transform" type="rotate" values="20 12 12;28 12 12;20 12 12" dur="6s" repeatCount="indefinite" additive="sum"/>
+      <path d="M0 20 C0 5, 15 0, 26 0 C26 14, 16 25, 0 20 Z" fill="#fed7aa"/>
+      <path d="M2 19 C10 13, 18 7, 24 2" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Stylized live delivery route across the forest hills -->
+    <path id="heroRoute" d="M 745 248 C 815 182, 875 268, 955 202 C 1020 148, 1085 188, 1130 146"
+          fill="none" stroke="#bbf0cd" stroke-width="2.5" stroke-dasharray="6 8" stroke-linecap="round" opacity="0.85"/>
+
+    <!-- Origin pin (Store) -->
+    <g transform="translate(745, 248)">
+      <circle r="11" fill="#108942" stroke="#ebf7ee" stroke-width="2.5"/>
+      <rect x="-4.5" y="-4" width="9" height="8" rx="1.5" fill="#ffffff"/>
+    </g>
+    <!-- Destination pin (Home) -->
+    <g transform="translate(1130, 146)">
+      <circle r="13" fill="#ffffff" stroke="#22c55e" stroke-width="2.5"/>
+      <circle r="5" fill="#108942"/>
+      <circle r="13" fill="none" stroke="#22c55e" stroke-width="2" opacity="0.5">
+        <animate attributeName="r" values="13;24;13" dur="2.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.65;0;0.65" dur="2.6s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Moving carrot-orange courier marker traveling the curved route -->
+    <g>
+      <circle r="11" fill="url(#carrotGrad)" stroke="#ffffff" stroke-width="2.5"/>
+      <circle r="3.5" fill="#ffffff"/>
+      <animateMotion dur="5.8s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#heroRoute"/>
+      </animateMotion>
+    </g>
+
+    <!-- Map label chips on forest side -->
+    <g transform="translate(730, 272)">
+      <rect width="74" height="20" rx="10" fill="#ffffff" opacity="0.92"/>
+      <text x="37" y="13.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#0f3822">STORE</text>
+    </g>
+    <g transform="translate(1078, 106)">
+      <rect width="92" height="22" rx="11" fill="#fff4ed" stroke="#fed7aa" stroke-width="1"/>
+      <text x="46" y="14.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#c2410c">LIVE GPS · OTP</text>
+    </g>
+
+    <!-- Left-side Editorial Brand Identity -->
+    <g transform="translate(56, 48)">
+      <!-- Fresh Carrot + Basket Emblem -->
+      <rect width="54" height="54" rx="16" fill="#0f3822"/>
+      <circle cx="27" cy="31" r="10" fill="url(#carrotGrad)"/>
+      <path d="M27 21 C23 15, 19 14, 18 11 C23 11, 26 14, 27 19 C28 14, 31 11, 36 11 C35 14, 31 15, 27 21 Z" fill="#22c55e"/>
+      <circle cx="24" cy="29" r="2" fill="#fed7aa" opacity="0.8"/>
+
+      <g transform="translate(68, 8)">
+        <rect width="190" height="24" rx="12" fill="#ebf7ee" stroke="#bbf0cd" stroke-width="1"/>
+        <circle cx="13" cy="12" r="3.5" fill="#108942">
+          <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
+        </circle>
+        <text x="24" y="15.5" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2" fill="#0f3822">FRESH · FAST · FULL-STACK</text>
+      </g>
+      <text x="68" y="48" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#6e7f75">Grocery Delivery &amp; Live Dispatch Platform</text>
+
+      <!-- Editorial Serif Display Title -->
+      <text x="0" y="122" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="58" letter-spacing="-1" fill="#071e14">Instacart</text>
+      <circle cx="268" cy="112" r="7" fill="#f97316"/>
+
+      <text x="2" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#3c4c42">
+        Three complete portals — Customer Storefront, Delivery Partner,
+      </text>
+      <text x="2" y="180" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#3c4c42">
+        and Admin Center — with Stripe, Inngest, Neon Postgres &amp; Leaflet GPS.
+      </text>
+
+      <!-- Organic rounded pills -->
+      <g transform="translate(0, 206)">
+        <rect width="144" height="30" rx="15" fill="#ffffff" stroke="#e8e3d8" stroke-width="1.2"/>
+        <text x="72" y="19" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0f3822">React 19 · Vite 8</text>
+
+        <rect x="156" y="0" width="148" height="30" rx="15" fill="#ffffff" stroke="#e8e3d8" stroke-width="1.2"/>
+        <text x="230" y="19" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#108942">Prisma 7 · Neon</text>
+
+        <rect x="316" y="0" width="150" height="30" rx="15" fill="#fff4ed" stroke="#fed7aa" stroke-width="1.2"/>
+        <text x="391" y="19" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#ea580c">Stripe · Inngest</text>
+      </g>
+    </g>
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="22" fill="none" stroke="#e8e3d8" stroke-width="1.5"/>
+</svg>
